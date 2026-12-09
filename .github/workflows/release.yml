@@ -1,6 +1,8 @@
 name: Release
 
-# Publishes the crate to crates.io when a version tag (v0.1.0, ...) is pushed.
+# Publishes the opendaq and opendaq-module crates to crates.io and creates the
+# GitHub release, with the version's changelog section as its notes, when a
+# version tag (v0.2.1, ...) is pushed. The crates share one version.
 # Requires the CARGO_REGISTRY_TOKEN repository secret.
 
 'on':
@@ -24,14 +26,25 @@ jobs:
       - name: Set up Rust
         uses: dtolnay/rust-toolchain@stable
 
-      - name: Verify the tag matches Cargo.toml
+      - name: Verify the tag matches the crates' version
         shell: bash
         run: |
-          crate_version="$(cargo metadata --no-deps --format-version 1 \
-            | python3 -c 'import json,sys; print(next(p["version"] for p in json.load(sys.stdin)["packages"] if p["name"] == "opendaq"))')"
+          versions="$(cargo metadata --no-deps --format-version 1 \
+            | python3 -c 'import json,sys; print(" ".join(sorted({p["version"] for p in json.load(sys.stdin)["packages"]})))')"
           tag_version="${GITHUB_REF_NAME#v}"
-          if [ "$crate_version" != "$tag_version" ]; then
-            echo "Tag $GITHUB_REF_NAME does not match crate version $crate_version." >&2
+          if [ "$versions" != "$tag_version" ]; then
+            echo "Tag $GITHUB_REF_NAME does not match the crates' version $versions." >&2
+            exit 1
+          fi
+
+      - name: Take the release notes from the changelog
+        shell: bash
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          awk -v heading="## $version" '$0 == heading {found = 1; next} /^## / {if (found) exit} found' \
+            CHANGELOG.md | sed '/./,$!d' > "$RUNNER_TEMP/release-notes.md"
+          if [ ! -s "$RUNNER_TEMP/release-notes.md" ]; then
+            echo "CHANGELOG.md has no section for $version." >&2
             exit 1
           fi
 
@@ -46,12 +59,33 @@ jobs:
       - name: Run tests
         run: cargo test
 
+      - name: Fetch the openDAQ SDK of the pinned version
+        # opendaq-module compiles against the SDK, also when publishing
+        # verifies it.
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ref="$(awk '/^OPENDAQ_REF[[:space:]]*\?=/{print $3; exit}' Makefile)"
+          gh release download "$ref" --repo openDAQ/openDAQ \
+            --pattern "opendaq-${ref#v}-x86_64-linux-*-release.deb" --dir tmp/sdk-package
+          dpkg-deb -x tmp/sdk-package/*.deb tmp/sdk
+          echo "OPENDAQ_SDK_DIR=$PWD/tmp/sdk/opt/opendaq" >> "$GITHUB_ENV"
+
+      - name: Drive the demo module from its host
+        # The host must load the same libraries the module links.
+        env:
+          OPENDAQ_RUST_NATIVE_DIR: ${{ github.workspace }}/tmp/sdk/opt/opendaq/lib
+        run: |
+          cargo build -p opendaq-module --example demo_module
+          cargo run --example demo_module_host
+
       - name: Publish
         env:
           CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
-        run: cargo publish
+        run: cargo publish --workspace
 
       - name: Create GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" --generate-notes
+        run: gh release create "$GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/release-notes.md"

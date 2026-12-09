@@ -1,5 +1,13 @@
 # Changelog
 
+The `opendaq` and `opendaq-module` crates are released together, with the same version.
+
+## 0.2.1
+
+### Added
+
+- `opendaq-module` is published on crates.io, for writing openDAQ modules with function blocks and devices in Rust.
+
 ## 0.2.0
 
 Made for openDAQ 3.40. The bindings are generated from the upstream openDAQ release v3.40.4 instead of a development branch of a fork, and the downloaded libraries are that release's own, repacked.
