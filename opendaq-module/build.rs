@@ -53,4 +53,13 @@ fn main() {
     for name in ["opendaq-64-3", "daqcoreobjects-64-3", "daqcoretypes-64-3"] {
         println!("cargo:rustc-link-lib=dylib={name}");
     }
+
+    // openDAQ's headers hash with xxHash, which the shared libraries do not
+    // export: the SDK ships it as a static library that its CMake targets link
+    // into every module.
+    let sdk_lib = sdk.join("lib");
+    if sdk_lib != lib {
+        println!("cargo:rustc-link-search=native={}", sdk_lib.display());
+    }
+    println!("cargo:rustc-link-lib=static=xxhash");
 }
