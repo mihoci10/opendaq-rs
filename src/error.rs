@@ -70,15 +70,21 @@ pub(crate) fn failure_code(code: u32) -> bool {
     code & 0x8000_0000 != 0
 }
 
-/// Retrieve the human-readable message for the last error on this thread,
-/// using raw calls only (no [`check`] recursion).
-fn last_error_message() -> Option<String> {
+/// The message openDAQ stored for the thread's last error, when that error
+/// is the failure `code` reports, using raw calls only (no [`check`]
+/// recursion).
+fn error_message_for(code: u32) -> Option<String> {
     let api = sys::api();
     let mut message: *mut sys::daqString = std::ptr::null_mut();
-    // Returns the *stored* status code of the thread's last error: a message
-    // is present exactly when that code has the failure bit set.
+    // Returns the *stored* status code of the thread's last error.  A call
+    // that fails without storing error info leaves an earlier failure's
+    // message behind, which must not be attributed to this one.
     let stored = unsafe { (api.daqGetErrorInfoMessage)(&mut message) };
-    if !failure_code(stored) || message.is_null() {
+    if message.is_null() {
+        return None;
+    }
+    if stored != code {
+        unsafe { (api.daqBaseObject_releaseRef)(message as *mut c_void) };
         return None;
     }
     let mut chars: *const std::ffi::c_char = std::ptr::null();
@@ -96,10 +102,12 @@ fn last_error_message() -> Option<String> {
     result
 }
 
-/// Map a returned status code to `Ok(())` or a populated [`Error`].
-pub(crate) fn check(code: u32, operation: &'static str) -> Result<()> {
+/// Map the status code a raw [`crate::sys`] call to `operation` returned to
+/// `Ok(())`, or to an [`Error`] carrying the message openDAQ stored for the
+/// calling thread.
+pub fn check(code: u32, operation: &'static str) -> Result<()> {
     if failure_code(code) {
-        Err(Error::new(code, operation, last_error_message()))
+        Err(Error::new(code, operation, error_message_for(code)))
     } else {
         Ok(())
     }

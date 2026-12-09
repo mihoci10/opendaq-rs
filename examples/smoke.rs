@@ -60,16 +60,16 @@ fn main() -> opendaq::Result<()> {
     println!("sum(20, 22) = {result}");
 
     // Events: subscribe to property changes on the channel.
-    let events = channel
-        .on_property_value_write("Amplitude")?
-        .expect("event");
-    let handler = events.subscribe(|_sender, args| {
-        if let Some(args) = args {
-            println!("  event fired: {args}");
-        }
-    })?;
+    let subscription =
+        channel
+            .on_property_value_write("Amplitude")?
+            .subscribe(|_channel, args| {
+                if let Ok(value) = args.value() {
+                    println!("  Amplitude written: {value}");
+                }
+            })?;
     channel.set_property_value("Amplitude", 2.5)?;
-    events.unsubscribe(&handler)?;
+    subscription.unsubscribe()?;
     channel.set_property_value("Amplitude", 1.0)?;
     println!("Amplitude = {}", channel.property_value("Amplitude")?);
 

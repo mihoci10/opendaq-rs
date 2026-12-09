@@ -53,14 +53,18 @@ impl crate::value::FromDaqOwned for LastMessageLoggerSinkPrivate {
     }
 }
 
-/// Logs messages produced by a specific part of openDAC SDK. The messages are written into the ILoggerSink "Logger Sinks" associated with the Logger Component object.
+/// Logs messages produced by a specific part of openDAC SDK. The messages are written
+/// into the ILoggerSink "Logger Sinks" associated with the Logger Component object.
+///
 /// The set of associated sinks is initialized on the Logger Component object creation and cannot be
 /// changed after.
+///
 /// Logger Component allows to set up a threshold log severity level, so the messages with lower level
 /// will not be registered.
 /// Additionally, it provides the ability to trigger writing out messages stored in temporary buffers or
 /// set up the minimum severity level of messages to be written out automatically,
 /// see `flushOnLevel` method.
+///
 /// Wrapper over the openDAQ `daqLoggerComponent` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -144,6 +148,7 @@ impl crate::value::FromDaqOwned for LoggerSink {
 }
 
 /// Container for messages queue and backing threads used for asynchronous logging.
+///
 /// Wrapper over the openDAQ `daqLoggerThreadPool` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -239,7 +244,8 @@ impl LoggerComponent {
         Ok(())
     }
 
-    /// Sets the minimum severity level of messages to be automatically written to the associated sinks bypassing the temporary buffers.
+    /// Sets the minimum severity level of messages to be automatically written to the associated
+    /// sinks bypassing the temporary buffers.
     ///
     /// # Parameters
     /// - `level`: The severity level of messages.
@@ -363,6 +369,8 @@ impl LoggerSink {
         Ok(unsafe { crate::marshal::require_object::<LoggerSink>(__obj as *mut _, "daqLoggerSink_createWinDebugLoggerSink") }?)
     }
 
+    /// Triggers writing out the messages from temporary buffers to the target.
+    ///
     /// Calls the openDAQ C function `daqLoggerSink_flush()`.
     pub fn flush(&self) -> Result<()> {
         let __code = unsafe { (crate::sys::api().daqLoggerSink_flush)(self.as_raw() as *mut _) };
@@ -370,6 +378,11 @@ impl LoggerSink {
         Ok(())
     }
 
+    /// Gets the minimal severity level of messages to be written to the target.
+    ///
+    /// # Returns
+    /// - `level`: The log severity level of the sink.
+    ///
     /// Calls the openDAQ C function `daqLoggerSink_getLevel()`.
     pub fn level(&self) -> Result<LogLevel> {
         let mut __level: u32 = 0;
@@ -378,6 +391,11 @@ impl LoggerSink {
         Ok(crate::marshal::enum_out(LogLevel::from_raw(__level), "daqLoggerSink_getLevel")?)
     }
 
+    /// Sets the minimal severity level of messages to be written to the target.
+    ///
+    /// # Parameters
+    /// - `level`: The log severity level of the sink.
+    ///
     /// Calls the openDAQ C function `daqLoggerSink_setLevel()`.
     pub fn set_level(&self, level: LogLevel) -> Result<()> {
         let __code = unsafe { (crate::sys::api().daqLoggerSink_setLevel)(self.as_raw() as *mut _, level as u32) };
@@ -385,6 +403,11 @@ impl LoggerSink {
         Ok(())
     }
 
+    /// Sets the custom formatter pattern for the sink.
+    ///
+    /// # Parameters
+    /// - `pattern`: The formatter pattern string.
+    ///
     /// Calls the openDAQ C function `daqLoggerSink_setPattern()`.
     pub fn set_pattern(&self, pattern: &str) -> Result<()> {
         let __pattern = crate::marshal::make_string(pattern)?;
@@ -393,6 +416,14 @@ impl LoggerSink {
         Ok(())
     }
 
+    /// Checks whether the messages with given log severity level will be written to the target or not.
+    ///
+    /// # Parameters
+    /// - `level`: The severity level of messages.
+    ///
+    /// # Returns
+    /// - `will_log`: True if the messages with `level` will be written to the target; false otherwise.
+    ///
     /// Calls the openDAQ C function `daqLoggerSink_shouldLog()`.
     pub fn should_log(&self, level: LogLevel) -> Result<bool> {
         let mut __will_log: u8 = 0;

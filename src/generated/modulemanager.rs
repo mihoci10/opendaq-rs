@@ -11,6 +11,7 @@ use crate::generated::*;
 use std::ffi::c_char;
 
 /// Internal Context interface used for transferring the Module Manager reference to a new owner.
+///
 /// Wrapper over the openDAQ `daqContextInternal` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -54,8 +55,6 @@ impl crate::value::FromDaqOwned for ContextInternal {
     }
 }
 
-/// @ingroup opendaq_utility
-/// @addtogroup opendaq_discovery_service Discovery service
 /// Wrapper over the openDAQ `daqDiscoveryServer` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -99,7 +98,10 @@ impl crate::value::FromDaqOwned for DiscoveryServer {
     }
 }
 
-/// A module is an object that provides device and function block factories. The object is usually implemented in an external dynamic link / shared library. IModuleManager is responsible for loading all modules.
+/// A module is an object that provides device and function block factories.
+/// The object is usually implemented in an external dynamic link / shared library.
+/// IModuleManager is responsible for loading all modules.
+///
 /// Wrapper over the openDAQ `daqModule` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -182,8 +184,6 @@ impl crate::value::FromDaqOwned for ModuleAuthenticator {
     }
 }
 
-/// @ingroup opendaq_modules
-/// @addtogroup opendaq_module_manager Module manager utils
 /// Wrapper over the openDAQ `daqModuleManagerUtils` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -228,10 +228,12 @@ impl crate::value::FromDaqOwned for ModuleManagerUtils {
 }
 
 impl ContextInternal {
-    /// Gets the Module Manager. Moves the strong reference to the manager to the first caller and retains a weak reference internally.
+    /// Gets the Module Manager. Moves the strong reference to the manager to the first
+    /// caller and retains a weak reference internally.
+    /// Returns a nullptr on subsequent invocations, and if the manager is not assigned.
     ///
     /// # Returns
-    /// - `manager`: The module manager. Returns a nullptr on subsequent invocations, and if the manager is not assigned.
+    /// - `manager`: The module manager.
     ///
     /// Calls the openDAQ C function `daqContextInternal_moveModuleManager()`.
     pub fn move_module_manager(&self) -> Result<Option<ModuleManager>> {
@@ -250,6 +252,15 @@ impl DiscoveryServer {
         let __code = unsafe { (crate::sys::api().daqDiscoveryServer_createMdnsDiscoveryServer)(&mut __obj, logger.as_raw() as *mut _) };
         check(__code, "daqDiscoveryServer_createMdnsDiscoveryServer")?;
         Ok(unsafe { crate::marshal::require_object::<DiscoveryServer>(__obj as *mut _, "daqDiscoveryServer_createMdnsDiscoveryServer") }?)
+    }
+
+    /// Calls the openDAQ C function `daqDiscoveryServer_createMdnsDiscoveryServerWithOptions()`.
+    pub fn mdns_with_options(logger: &Logger, options: impl Into<Value>) -> Result<DiscoveryServer> {
+        let __options = crate::value::to_daq(&options.into())?;
+        let mut __obj: *mut sys::daqDiscoveryServer = std::ptr::null_mut();
+        let __code = unsafe { (crate::sys::api().daqDiscoveryServer_createMdnsDiscoveryServerWithOptions)(&mut __obj, logger.as_raw() as *mut _, crate::value::opt_ref_ptr(&__options) as *mut _) };
+        check(__code, "daqDiscoveryServer_createMdnsDiscoveryServerWithOptions")?;
+        Ok(unsafe { crate::marshal::require_object::<DiscoveryServer>(__obj as *mut _, "daqDiscoveryServer_createMdnsDiscoveryServerWithOptions") }?)
     }
 
     /// Calls the openDAQ C function `daqDiscoveryServer_registerService()`.
@@ -279,12 +290,15 @@ impl DiscoveryServer {
 
 impl ModuleManagerUtils {
     /// Initiates the modification of IP configuration parameters for a specified network interface associated with a target device.
+    /// The manufacturer name and serial number are used to uniquely identify the target device. Once the config modification is invoked,
+    /// the new config parameters are advertised via multicast to all devices in the subnet. The target device compares the received
+    /// identification parameters with its own and, if they match, attempts to apply the new configuration parameters for the specified interface.
     ///
     /// # Parameters
     /// - `iface`: The name of the network interface whose IP configuration parameters need to be updated.
     /// - `manufacturer`: The manufacturer's name identifying the device owning the network interface.
     /// - `serial_number`: The serial number of the device owning the network interface.
-    /// - `config`: A property object containing the configuration parameters to be applied. The manufacturer name and serial number are used to uniquely identify the target device. Once the config modification is invoked, the new config parameters are advertised via multicast to all devices in the subnet. The target device compares the received identification parameters with its own and, if they match, attempts to apply the new configuration parameters for the specified interface.
+    /// - `config`: A property object containing the configuration parameters to be applied.
     ///
     /// Calls the openDAQ C function `daqModuleManagerUtils_changeIpConfig()`.
     pub fn change_ip_config(&self, iface: &str, manufacturer: &str, serial_number: &str, config: &PropertyObject) -> Result<()> {
@@ -316,12 +330,14 @@ impl ModuleManagerUtils {
         Ok(unsafe { crate::marshal::take_object::<PropertyObject>(__default_config as *mut _) })
     }
 
-    /// Creates a device object that can communicate with the device described in the specified connection string. The device object is not automatically added as a sub-device of the caller, but only returned by reference.
+    /// Creates a device object that can communicate with the device described in the specified connection string.
+    /// The device object is not automatically added as a sub-device of the caller, but only returned by reference.
+    /// Iterates through all loaded modules and creates a device with the first module that accepts the provided connection string.
     ///
     /// # Parameters
     /// - `connection_string`: Describes the connection info of the device to connect to.
     /// - `parent`: The parent component/device to which the device attaches.
-    /// - `config`: A configuration object that contains parameters used to configure a device in the form of key-value pairs. Iterates through all loaded modules and creates a device with the first module that accepts the provided connection string.
+    /// - `config`: A configuration object that contains parameters used to configure a device in the form of key-value pairs.
     ///
     /// # Returns
     /// - `device`: The device object created to communicate with and control the device.
@@ -335,12 +351,14 @@ impl ModuleManagerUtils {
         Ok(unsafe { crate::marshal::take_object::<Device>(__device as *mut _) })
     }
 
-    /// Creates a device object that can communicate with the device described in the specified connection string. The device object is not automatically added as a sub-device of the caller, but only returned by reference.
+    /// Creates a device object that can communicate with the device described in the specified connection string.
+    /// The device object is not automatically added as a sub-device of the caller, but only returned by reference.
+    /// Iterates through all loaded modules and creates a device with the first module that accepts the provided connection string.
     ///
     /// # Parameters
     /// - `connection_string`: Describes the connection info of the device to connect to.
     /// - `parent`: The parent component/device to which the device attaches.
-    /// - `config`: A configuration object that contains parameters used to configure a device in the form of key-value pairs. Iterates through all loaded modules and creates a device with the first module that accepts the provided connection string.
+    /// - `config`: A configuration object that contains parameters used to configure a device in the form of key-value pairs.
     ///
     /// # Returns
     /// - `device`: The device object created to communicate with and control the device.
@@ -354,7 +372,8 @@ impl ModuleManagerUtils {
         Ok(unsafe { crate::marshal::take_object::<Device>(__device as *mut _) })
     }
 
-    /// Creates multiple device objects in parallel using the specified connection strings. Each device is created concurrently. None of the created device object are automatically added as a sub-device of the caller, but only returned by reference.
+    /// Creates multiple device objects in parallel using the specified connection strings. Each device is created concurrently.
+    /// None of the created device object are automatically added as a sub-device of the caller, but only returned by reference.
     ///
     /// # Parameters
     /// - `connection_args`: A dictionary where each key is a connection string identifying the target device (e.g., IPv4/IPv6), and each value is a configuration object that customizes the connection. The configuration may specify parameters such as maximum sample rate, communication port, number of channels, or other device-specific settings. A `nullptr` value indicates that the default configuration should be used.
@@ -375,7 +394,8 @@ impl ModuleManagerUtils {
         Ok(unsafe { crate::marshal::take_dict::<String, Device>(__devices as *mut _, "daqModuleManagerUtils_createDevices") }?)
     }
 
-    /// Creates multiple device objects in parallel using the specified connection strings. Each device is created concurrently. None of the created device object are automatically added as a sub-device of the caller, but only returned by reference.
+    /// Creates multiple device objects in parallel using the specified connection strings. Each device is created concurrently.
+    /// None of the created device object are automatically added as a sub-device of the caller, but only returned by reference.
     ///
     /// # Parameters
     /// - `connection_args`: A dictionary where each key is a connection string identifying the target device (e.g., IPv4/IPv6), and each value is a configuration object that customizes the connection. The configuration may specify parameters such as maximum sample rate, communication port, number of channels, or other device-specific settings. A `nullptr` value indicates that the default configuration should be used.
@@ -398,7 +418,13 @@ impl ModuleManagerUtils {
         Ok(unsafe { crate::marshal::take_dict::<String, Device>(__devices as *mut _, "daqModuleManagerUtils_createDevices") }?)
     }
 
-    /// Creates and returns a function block with the specified id. The function block is not automatically added to the FB list of the caller.
+    /// Creates and returns a function block with the specified id.
+    /// The function block is not automatically added to the FB list of the caller.
+    /// Iterates through all loaded modules and creates a function block with the first module that accepts the provided connection string.
+    /// The local ID is equal to the name of the function block type with a "_n" suffix, where "n" is an integer, equal to that of the greatest
+    /// integer suffix amongst the function blocks of the same function block type already added to a given parent. The initial value of "n" is 0.
+    /// A custom local ID can be provided by adding a "LocalId" string property to the `config` property object input parameter, or by providing the
+    /// localId string argument.
     ///
     /// # Parameters
     /// - `id`: The id of the function block to create. Ids can be retrieved by calling `getAvailableFunctionBlockTypes()`.
@@ -407,7 +433,7 @@ impl ModuleManagerUtils {
     /// - `local_id`: Custom local ID for the function block. Overrides the "LocalId" property of the "config" object, if present.
     ///
     /// # Returns
-    /// - `function_block`: The created function block. Iterates through all loaded modules and creates a function block with the first module that accepts the provided connection string. The local ID is equal to the name of the function block type with a "_n" suffix, where "n" is an integer, equal to that of the greatest integer suffix amongst the function blocks of the same function block type already added to a given parent. The initial value of "n" is 0. A custom local ID can be provided by adding a "LocalId" string property to the `config` property object input parameter, or by providing the localId string argument.
+    /// - `function_block`: The created function block.
     ///
     /// Calls the openDAQ C function `daqModuleManagerUtils_createFunctionBlock()`.
     pub fn create_function_block(&self, id: &str, parent: &Component) -> Result<Option<FunctionBlock>> {
@@ -418,7 +444,13 @@ impl ModuleManagerUtils {
         Ok(unsafe { crate::marshal::take_object::<FunctionBlock>(__function_block as *mut _) })
     }
 
-    /// Creates and returns a function block with the specified id. The function block is not automatically added to the FB list of the caller.
+    /// Creates and returns a function block with the specified id.
+    /// The function block is not automatically added to the FB list of the caller.
+    /// Iterates through all loaded modules and creates a function block with the first module that accepts the provided connection string.
+    /// The local ID is equal to the name of the function block type with a "_n" suffix, where "n" is an integer, equal to that of the greatest
+    /// integer suffix amongst the function blocks of the same function block type already added to a given parent. The initial value of "n" is 0.
+    /// A custom local ID can be provided by adding a "LocalId" string property to the `config` property object input parameter, or by providing the
+    /// localId string argument.
     ///
     /// # Parameters
     /// - `id`: The id of the function block to create. Ids can be retrieved by calling `getAvailableFunctionBlockTypes()`.
@@ -427,7 +459,7 @@ impl ModuleManagerUtils {
     /// - `local_id`: Custom local ID for the function block. Overrides the "LocalId" property of the "config" object, if present.
     ///
     /// # Returns
-    /// - `function_block`: The created function block. Iterates through all loaded modules and creates a function block with the first module that accepts the provided connection string. The local ID is equal to the name of the function block type with a "_n" suffix, where "n" is an integer, equal to that of the greatest integer suffix amongst the function blocks of the same function block type already added to a given parent. The initial value of "n" is 0. A custom local ID can be provided by adding a "LocalId" string property to the `config` property object input parameter, or by providing the localId string argument.
+    /// - `function_block`: The created function block.
     ///
     /// Calls the openDAQ C function `daqModuleManagerUtils_createFunctionBlock()`.
     pub fn create_function_block_with(&self, id: &str, parent: &Component, config: Option<&PropertyObject>, local_id: &str) -> Result<Option<FunctionBlock>> {
@@ -440,6 +472,9 @@ impl ModuleManagerUtils {
     }
 
     /// Creates and returns a server with the provided serverType and configuration.
+    /// Iterates through all loaded modules and creates a server with the first module that accepts the provided serverTypeId.
+    /// The servers folder of the root device is automatically assigned as parent for created server component.
+    /// The local ID of created server component is equal to the name of the server type.
     ///
     /// # Parameters
     /// - `server_type_id`: Type id of the server. Can be obtained from its corresponding Server type object.
@@ -447,7 +482,7 @@ impl ModuleManagerUtils {
     /// - `server_config`: Config of the server. Can be created from its corresponding Server type object. In case of a null value, it will use the default configuration.
     ///
     /// # Returns
-    /// - `server`: The created server. Iterates through all loaded modules and creates a server with the first module that accepts the provided serverTypeId. The servers folder of the root device is automatically assigned as parent for created server component. The local ID of created server component is equal to the name of the server type.
+    /// - `server`: The created server.
     ///
     /// Calls the openDAQ C function `daqModuleManagerUtils_createServer()`.
     pub fn create_server(&self, server_type_id: &str, root_device: &Device) -> Result<Option<Server>> {
@@ -459,6 +494,9 @@ impl ModuleManagerUtils {
     }
 
     /// Creates and returns a server with the provided serverType and configuration.
+    /// Iterates through all loaded modules and creates a server with the first module that accepts the provided serverTypeId.
+    /// The servers folder of the root device is automatically assigned as parent for created server component.
+    /// The local ID of created server component is equal to the name of the server type.
     ///
     /// # Parameters
     /// - `server_type_id`: Type id of the server. Can be obtained from its corresponding Server type object.
@@ -466,7 +504,7 @@ impl ModuleManagerUtils {
     /// - `server_config`: Config of the server. Can be created from its corresponding Server type object. In case of a null value, it will use the default configuration.
     ///
     /// # Returns
-    /// - `server`: The created server. Iterates through all loaded modules and creates a server with the first module that accepts the provided serverTypeId. The servers folder of the root device is automatically assigned as parent for created server component. The local ID of created server component is equal to the name of the server type.
+    /// - `server`: The created server.
     ///
     /// Calls the openDAQ C function `daqModuleManagerUtils_createServer()`.
     pub fn create_server_with(&self, server_type_id: &str, root_device: &Device, server_config: Option<&PropertyObject>) -> Result<Option<Server>> {
@@ -478,10 +516,11 @@ impl ModuleManagerUtils {
     }
 
     /// Creates a streaming object using the specified connection string and config object.
+    /// Iterates through all loaded modules and creates a streaming connection with the first module that accepts the provided connection string.
     ///
     /// # Parameters
     /// - `connection_string`: Describes the connection parameters of the streaming.
-    /// - `config`: A configuration object that contains parameters used to configure a streaming connection in the form of key-value pairs. Iterates through all loaded modules and creates a streaming connection with the first module that accepts the provided connection string.
+    /// - `config`: A configuration object that contains parameters used to configure a streaming connection in the form of key-value pairs.
     ///
     /// # Returns
     /// - `streaming`: The created streaming object.
@@ -496,10 +535,11 @@ impl ModuleManagerUtils {
     }
 
     /// Creates a streaming object using the specified connection string and config object.
+    /// Iterates through all loaded modules and creates a streaming connection with the first module that accepts the provided connection string.
     ///
     /// # Parameters
     /// - `connection_string`: Describes the connection parameters of the streaming.
-    /// - `config`: A configuration object that contains parameters used to configure a streaming connection in the form of key-value pairs. Iterates through all loaded modules and creates a streaming connection with the first module that accepts the provided connection string.
+    /// - `config`: A configuration object that contains parameters used to configure a streaming connection in the form of key-value pairs.
     ///
     /// # Returns
     /// - `streaming`: The created streaming object.
@@ -514,9 +554,10 @@ impl ModuleManagerUtils {
     }
 
     /// Returns a dictionary of known and available device types this module can create.
+    /// Contains information on devices available in all loaded modules.
     ///
     /// # Returns
-    /// - `device_types`: The dictionary of known device types. Contains information on devices available in all loaded modules.
+    /// - `device_types`: The dictionary of known device types.
     ///
     /// Calls the openDAQ C function `daqModuleManagerUtils_getAvailableDeviceTypes()`.
     pub fn available_device_types(&self) -> Result<std::collections::HashMap<String, DeviceType>> {
@@ -526,10 +567,12 @@ impl ModuleManagerUtils {
         Ok(unsafe { crate::marshal::take_dict::<String, DeviceType>(__device_types as *mut _, "daqModuleManagerUtils_getAvailableDeviceTypes") }?)
     }
 
-    /// Returns a list of known devices info. The implementation can start discovery in background and only return the results in this function.
+    /// Returns a list of known devices info.
+    /// The implementation can start discovery in background and only return the results in this function.
+    /// Contains information on devices available in all loaded modules.
     ///
     /// # Returns
-    /// - `available_devices`: The list of known devices information. Contains information on devices available in all loaded modules.
+    /// - `available_devices`: The list of known devices information.
     ///
     /// Calls the openDAQ C function `daqModuleManagerUtils_getAvailableDevices()`.
     pub fn available_devices(&self) -> Result<Vec<DeviceInfo>> {
@@ -540,9 +583,10 @@ impl ModuleManagerUtils {
     }
 
     /// Returns a dictionary of known and available function block types this module can create.
+    /// Contains information on function blocks available in all loaded modules.
     ///
     /// # Returns
-    /// - `function_block_types`: The dictionary of known function block types. Contains information on function blocks available in all loaded modules.
+    /// - `function_block_types`: The dictionary of known function block types.
     ///
     /// Calls the openDAQ C function `daqModuleManagerUtils_getAvailableFunctionBlockTypes()`.
     pub fn available_function_block_types(&self) -> Result<std::collections::HashMap<String, FunctionBlockType>> {
@@ -561,10 +605,12 @@ impl ModuleManagerUtils {
     }
 
     /// Retrieves discovery information for a device identified by manufacturer and serial number.
+    /// The manufacturer name and serial number are used to uniquely identify the target device.
+    /// This method searches through the available devices discovered during the last scan.
     ///
     /// # Parameters
     /// - `manufacturer`: The manufacturer's name identifying the device.
-    /// - `serial_number`: The serial number of the device. The manufacturer name and serial number are used to uniquely identify the target device. This method searches through the available devices discovered during the last scan.
+    /// - `serial_number`: The serial number of the device.
     ///
     /// # Returns
     /// - `device_info`: The device information object containing discovery data.
@@ -580,6 +626,10 @@ impl ModuleManagerUtils {
     }
 
     /// Attempts to retrieve the current IP configuration parameters for a specified network interface associated with a target device.
+    /// The manufacturer name and serial number are used to uniquely identify the target device. The method queries the current
+    /// IP configuration parameters of the specified network interface via multicast addressing query to all devices in the subnet.
+    /// The target device compares the received identification parameters with its own and, if they match, attempts to retrieve
+    /// the currently active configuration parameters for the specified interface.
     ///
     /// # Parameters
     /// - `iface`: The name of the network interface whose IP configuration parameters are to be retrieved.
@@ -587,7 +637,7 @@ impl ModuleManagerUtils {
     /// - `serial_number`: The serial number of the device owning the network interface.
     ///
     /// # Returns
-    /// - `config`: A property object where the retrieved configuration parameters are stored. The manufacturer name and serial number are used to uniquely identify the target device. The method queries the current IP configuration parameters of the specified network interface via multicast addressing query to all devices in the subnet. The target device compares the received identification parameters with its own and, if they match, attempts to retrieve the currently active configuration parameters for the specified interface.
+    /// - `config`: A property object where the retrieved configuration parameters are stored.
     ///
     /// Calls the openDAQ C function `daqModuleManagerUtils_requestIpConfig()`.
     pub fn request_ip_config(&self, iface: &str, manufacturer: &str, serial_number: &str) -> Result<Option<PropertyObject>> {
@@ -611,7 +661,8 @@ impl Module {
         Ok(__succeeded != 0)
     }
 
-    /// Creates a device object that can communicate with the device described in the specified connection string. The device object is not automatically added as a sub-device of the caller, but only returned by reference.
+    /// Creates a device object that can communicate with the device described in the specified connection string.
+    /// The device object is not automatically added as a sub-device of the caller, but only returned by reference.
     ///
     /// # Parameters
     /// - `connection_string`: Describes the connection info of the device to connect to.
@@ -630,7 +681,8 @@ impl Module {
         Ok(unsafe { crate::marshal::take_object::<Device>(__device as *mut _) })
     }
 
-    /// Creates a device object that can communicate with the device described in the specified connection string. The device object is not automatically added as a sub-device of the caller, but only returned by reference.
+    /// Creates a device object that can communicate with the device described in the specified connection string.
+    /// The device object is not automatically added as a sub-device of the caller, but only returned by reference.
     ///
     /// # Parameters
     /// - `connection_string`: Describes the connection info of the device to connect to.
@@ -649,7 +701,8 @@ impl Module {
         Ok(unsafe { crate::marshal::take_object::<Device>(__device as *mut _) })
     }
 
-    /// Creates and returns a function block with the specified id. The function block is not automatically added to the FB list of the caller.
+    /// Creates and returns a function block with the specified id.
+    /// The function block is not automatically added to the FB list of the caller.
     ///
     /// # Parameters
     /// - `id`: The id of the function block to create. Ids can be retrieved by calling `getAvailableFunctionBlockTypes()`.
@@ -670,7 +723,8 @@ impl Module {
         Ok(unsafe { crate::marshal::take_object::<FunctionBlock>(__function_block as *mut _) })
     }
 
-    /// Creates and returns a function block with the specified id. The function block is not automatically added to the FB list of the caller.
+    /// Creates and returns a function block with the specified id.
+    /// The function block is not automatically added to the FB list of the caller.
     ///
     /// # Parameters
     /// - `id`: The id of the function block to create. Ids can be retrieved by calling `getAvailableFunctionBlockTypes()`.
@@ -778,7 +832,8 @@ impl Module {
         Ok(unsafe { crate::marshal::take_dict::<String, DeviceType>(__device_types as *mut _, "daqModule_getAvailableDeviceTypes") }?)
     }
 
-    /// Returns a list of known devices info. The implementation can start discovery in background and only return the results in this function.
+    /// Returns a list of known devices info.
+    /// The implementation can start discovery in background and only return the results in this function.
     ///
     /// # Returns
     /// - `available_devices`: The list of known devices information.
@@ -857,9 +912,10 @@ impl Module {
     }
 
     /// Check whether the module license is loaded.
+    /// Always return True if no license is required by the module.
     ///
     /// # Returns
-    /// - `loaded`: True, if the module license is loaded. Always return True if no license is required by the module.
+    /// - `loaded`: True, if the module license is loaded.
     ///
     /// Calls the openDAQ C function `daqModule_licenseLoaded()`.
     pub fn license_loaded(&self) -> Result<bool> {
@@ -869,7 +925,8 @@ impl Module {
         Ok(__loaded != 0)
     }
 
-    /// Used for loading a license, when the module requires one. Licenses can specify the degree to which the module is unlocked to the user (i.e. which and/or how many concurrent function blocks from this modules are accessible with the license).
+    /// Used for loading a license, when the module requires one. Licenses can specify the degree to which the module is unlocked to the user
+    /// (i.e. which and/or how many concurrent function blocks from this modules are accessible with the license).
     ///
     /// # Parameters
     /// - `license_config`: Any information relevant to load the license (i.e. a path to the license file).

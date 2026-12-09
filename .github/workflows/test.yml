@@ -17,7 +17,9 @@ jobs:
       matrix:
         include:
           - name: Linux x64
-            runner: ubuntu-latest
+            runner: ubuntu-24.04
+          - name: Linux arm64
+            runner: ubuntu-24.04-arm
           - name: Windows x64
             runner: windows-latest
 
@@ -41,10 +43,19 @@ jobs:
           path: |
             ~/.cache/opendaq-rs
             ~\AppData\Local\opendaq-rs\cache
-          key: native-${{ runner.os }}-${{ hashFiles('src/native_manifest.rs') }}
+          key: native-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('src/native_manifest.rs') }}
+
+      - name: Install the reference function block module's libraries
+        if: runner.os == 'Linux'
+        # openDAQ's build of the module includes a renderer block, which
+        # links X11, libudev and FreeType; without them the module is skipped.
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libx11-6 libxrandr2 libxcursor1 libxi6 libudev1 libfreetype6
 
       - name: Check formatting
-        run: cargo fmt --check
+        run: cargo fmt --all --check
 
       - name: Clippy
         run: cargo clippy --all-targets -- -D warnings
@@ -54,6 +65,43 @@ jobs:
 
       - name: Build examples
         run: cargo build --examples
+
+  module:
+    name: opendaq-module on the official openDAQ SDK
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+
+      - name: Fetch the openDAQ SDK of the pinned version
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ref="$(awk '/^OPENDAQ_REF[[:space:]]*\?=/{print $3; exit}' Makefile)"
+          gh release download "$ref" --repo openDAQ/openDAQ \
+            --pattern "opendaq-${ref#v}-x86_64-linux-*-release.deb" --dir tmp/sdk-package
+          dpkg-deb -x tmp/sdk-package/*.deb tmp/sdk
+          # The module builds against the SDK, and the host must load the same
+          # libraries the module links.
+          echo "OPENDAQ_SDK_DIR=$PWD/tmp/sdk/opt/opendaq" >> "$GITHUB_ENV"
+          echo "OPENDAQ_RUST_NATIVE_DIR=$PWD/tmp/sdk/opt/opendaq/lib" >> "$GITHUB_ENV"
+
+      - name: Clippy
+        run: cargo clippy -p opendaq-module --all-targets -- -D warnings
+
+      - name: Drive the demo module from its host
+        run: |
+          cargo build -p opendaq-module --example demo_module
+          cargo run --example demo_module_host
 
   check-generated:
     name: Generated bindings are in sync
@@ -71,13 +119,13 @@ jobs:
           echo "repo=$repo" >> "$GITHUB_OUTPUT"
           echo "ref=$ref" >> "$GITHUB_OUTPUT"
 
-      - name: Fetch the pinned C headers (sparse)
+      - name: Fetch the pinned C and C++ interface headers (sparse)
         shell: bash
         run: |
           git clone --depth 1 --filter=blob:none --sparse \
             --branch "${{ steps.pin.outputs.ref }}" \
             "${{ steps.pin.outputs.repo }}" tmp/openDAQ
-          git -C tmp/openDAQ sparse-checkout set bindings/c/include
+          git -C tmp/openDAQ sparse-checkout set bindings/c/include core
 
       - name: Regenerate bindings
         run: python3 tools/generate_bindings.py --opendaq-repo tmp/openDAQ

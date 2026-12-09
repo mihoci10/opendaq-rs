@@ -17,6 +17,7 @@
 #[rustfmt::skip]
 mod generated;
 
+pub use crate::error::check;
 pub use generated::*;
 
 use std::path::{Path, PathBuf};
@@ -47,6 +48,7 @@ fn load(directory_override: Option<&Path>) -> Result<Loaded, LoadError> {
         None => loader::native_library_directory()?,
     };
     let loaded = loader::load_from(&directory)?;
+    loader::check_version(&loaded)?;
     let api = Api::resolve(&loaded.libraries)?;
     // The libraries stay loaded for the life of the process; openDAQ is not
     // designed to be unloaded, and the Api table borrows their code.

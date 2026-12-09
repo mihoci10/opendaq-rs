@@ -11,6 +11,7 @@ use crate::generated::*;
 use std::ffi::c_char;
 
 /// Provides information about the server.
+///
 /// Wrapper over the openDAQ `daqServerType` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]

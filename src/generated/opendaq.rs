@@ -10,7 +10,13 @@ use crate::value::{Complex, Ratio, Value};
 use crate::generated::*;
 use std::ffi::c_char;
 
-/// Config provider is an interface that was made for populating an options dictionary of an instance builder from external sources like a config file, environment variables, or command line arguments. The process of population of the dictionary have to be alligned with rules: - all keys are set in lowercase. Values are set without case changes. - if a provider is trying to override an existing value, it has to have the same type. For example provider can not replace integer value with string or object with list - if a provider is overriding a list, it replaces old list items with a new one.
+/// Config provider is an interface that was made for populating an options dictionary of an instance builder from external sources
+/// like a config file, environment variables, or command line arguments.
+/// The process of population of the dictionary have to be alligned with rules:
+/// - all keys are set in lowercase. Values are set without case changes.
+/// - if a provider is trying to override an existing value, it has to have the same type. For example provider can not replace integer value with string or object with list
+/// - if a provider is overriding a list, it replaces old list items with a new one.
+///
 /// Wrapper over the openDAQ `daqConfigProvider` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -55,12 +61,15 @@ impl crate::value::FromDaqOwned for ConfigProvider {
 }
 
 /// The top-level openDAQ object. It acts as container for the openDAQ context and the base module manager.
+///
 /// It forwards all Device and PropertyObject calls to the current root device, making the calls on the Instance
 /// and root device equivalent.
+///
 /// On creation, it creates a Client device - a default device implementation that can load any function blocks
 /// present in the module manager search path. If the native openDAQ client-module is loaded, the Client device
 /// can connect to any TMS enabled device by using the `addDevice` function. The Client is set as the root device
 /// when the instance is created.
+///
 /// Wrapper over the openDAQ `daqInstance` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -104,40 +113,59 @@ impl crate::value::FromDaqOwned for Instance {
     }
 }
 
-/// Builder component of Instance objects. Contains setter methods to configure the Instance parameters, such as Context (Logger, Scheduler, ModuleManager) and RootDevice. Contains a  `build` method that builds the Instance object.
+/// Builder component of Instance objects. Contains setter methods to configure the Instance parameters, such as Context (Logger, Scheduler, ModuleManager) and RootDevice.
+/// Contains a  `build` method that builds the Instance object.
+///
 /// The InstanceBuilder provides a fluent interface for setting various configuration options for an Instance
 /// object before its creation. It allows customization of the logger, module manager, scheduler and root device.
 /// Once configured, calling the `build` method returns a fully initialized Instance object with the specified settings.
-/// @subsection Configuration Methods:
+///
+/// # Methods
+///
 /// The InstanceBuilder provides the following configuration methods:
+///
 /// - **Logger:** The custom Logger for the Instance. This logger will be used for logging messages related to the Instance and its components.
 /// If a custom logger is set, the `Logger sink` will be ignored since it is only used with the default Instance logger.
 /// If custom logger was not set, builder will generate Instance with default logger.
+///
 /// - **Global log level:** The Logger global log level for the Instance. All log messages with a severity
 /// level equal to or higher than the specified level will be processed. Default log level is LogLevel::Default
+///
 /// - **Component log level:** The Logger level for a specific component of the Instance. Log messages related to
 /// that component will be processed according to the specified log level. By default, each component uses the global log level.
+///
 /// - **Logger sink:** The logger sink to the default Instance logger. This sink will be responsible for processing log messages,
 /// such as writing them to a file or sending them to a remote server. If `Logger` has been set, configuring of the 'Logger sink' has no effect in building Instance.
 /// If logger sinks has not been configure, the Instance uses 'default sinks'.
+///
 /// - **Module manager:** The custom ModuleManager for the Instance. When configured, the default module manager path will be ignored.
 /// If module manager has not configured, the Instance uses built in manager
+///
 /// - **Module path:** The path for the default ModuleManager of the Instance. If a custom module manager has not been set,
 /// this path will be used to load modules. Default module path is empty string
+///
 /// - **Scheduler:** The custom scheduler for the Instance. If set, the number of worker threads will be ignored.
 /// If scheduler has not been configured, the Instance uses default schduler.
+///
 /// - **Scheduler worker num:** The number of worker threads in the scheduler of the Instance. if a scheduler has not been set and worker num is 0,
 /// which considers as maximum number of concurrent threads.
+///
 /// - **Default root device local ID:** The local id of the default client root device. Has no effect if `Root device` has been congigured.
+///
 /// - **Default root device info:** The information of default root device of the Instance such as serial number. Has no effect if `Root device` has been congigured.
+///
 /// - **Root device:** The connection string of a device that replaces the default openDAQ root device (virtual client).
 /// When the instance is created a connection to the device with the given connection string will be established, and the device will be placed at the root of the component tree structure.
 /// When configured, the `Default root device local ID` and `Default root device info` will be ignored.
+///
 /// - **Sink log level:** The sink logger level of the default Instance logger. This level is ignored if a custom logger has been configured.
+///
 /// - **Config provider:** The config provider is expanding the local options of instance builder from json file or command lines.
 /// If value was set before, provider will override this with new one.
+///
 /// - **Module options:** Local options dictionary of instance builder has `modules` key which contains custom values for modules.
 /// By default this dictionary is empty, but can be populated from json file, env variables or command line arguments.
+///
 /// Wrapper over the openDAQ `daqInstanceBuilder` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -237,9 +265,10 @@ impl InstanceBuilder {
     }
 
     /// Adds a discovery server to the context
+    /// openDAQ supports the "mdns" server by default, but must be added to the instance builder to be enabled.
     ///
     /// # Parameters
-    /// - `server_name`: The discovery server to add openDAQ supports the "mdns" server by default, but must be added to the instance builder to be enabled.
+    /// - `server_name`: The discovery server to add
     ///
     /// Calls the openDAQ C function `daqInstanceBuilder_addDiscoveryServer()`.
     pub fn add_discovery_server(&self, server_name: &str) -> Result<()> {
@@ -576,7 +605,8 @@ impl InstanceBuilder {
         Ok(())
     }
 
-    /// Sets The Logger level for a specific component of the Instance. Log messages related to that component will be processed according to the specified log level.
+    /// Sets The Logger level for a specific component of the Instance. Log messages related to
+    /// that component will be processed according to the specified log level.
     ///
     /// # Parameters
     /// - `component`: The name of Instance component
@@ -590,7 +620,8 @@ impl InstanceBuilder {
         Ok(())
     }
 
-    /// Sets the Context object of the instance. This overwrites other context related settings such as logger, scheduler and module manager settings.
+    /// Sets the Context object of the instance. This overwrites other context related
+    /// settings such as logger, scheduler and module manager settings.
     ///
     /// # Parameters
     /// - `context`: The Context object for instance.
@@ -627,7 +658,8 @@ impl InstanceBuilder {
         Ok(())
     }
 
-    /// Sets the Logger global log level for the Instance. All log messages with a severity level equal to or higher than the specified level will be processed.
+    /// Sets the Logger global log level for the Instance. All log messages with a severity
+    /// level equal to or higher than the specified level will be processed.
     ///
     /// # Parameters
     /// - `log_level`: The Logger global level of Instance
@@ -646,7 +678,8 @@ impl InstanceBuilder {
         Ok(())
     }
 
-    /// Sets the custom Logger for the Instance. This logger will be used for logging messages related to the Instance and its components. When configured, the `Logger sink` will be ignored, as it is in use only with the default Instance logger.
+    /// Sets the custom Logger for the Instance. This logger will be used for logging messages related to the Instance and its components.
+    /// When configured, the `Logger sink` will be ignored, as it is in use only with the default Instance logger.
     ///
     /// # Parameters
     /// - `logger`: The custom Logger of Instance
@@ -695,7 +728,9 @@ impl InstanceBuilder {
         Ok(())
     }
 
-    /// Sets the connection string for a device that replaces the default openDAQ root device. When the instance is created, a connection to the device with the given connection string will be established, and the device will be placed at the root of the component tree structure.
+    /// Sets the connection string for a device that replaces the default openDAQ root device.
+    /// When the instance is created, a connection to the device with the given connection string will be established,
+    /// and the device will be placed at the root of the component tree structure.
     ///
     /// # Parameters
     /// - `connection_string`: The connection string for the root device of the Instance.
@@ -709,7 +744,9 @@ impl InstanceBuilder {
         Ok(())
     }
 
-    /// Sets the connection string for a device that replaces the default openDAQ root device. When the instance is created, a connection to the device with the given connection string will be established, and the device will be placed at the root of the component tree structure.
+    /// Sets the connection string for a device that replaces the default openDAQ root device.
+    /// When the instance is created, a connection to the device with the given connection string will be established,
+    /// and the device will be placed at the root of the component tree structure.
     ///
     /// # Parameters
     /// - `connection_string`: The connection string for the root device of the Instance.
@@ -761,9 +798,12 @@ impl InstanceBuilder {
     }
 
     /// Enables or disables usage of the scheduler's main loop.
+    /// If enabled, the scheduler will be constructed with the main worker, allowing use of the main loop.
+    /// Note that enabling this does not automatically start the main loop. To start it, you must call
+    /// `IScheduler::runMainLoop()` or `IScheduler::runMainLoopIteration()`.
     ///
     /// # Parameters
-    /// - `use_main_loop`: Whether to construct the scheduler with main loop support. If enabled, the scheduler will be constructed with the main worker, allowing use of the main loop. Note that enabling this does not automatically start the main loop. To start it, you must call `IScheduler::runMainLoop()` or `IScheduler::runMainLoopIteration()`.
+    /// - `use_main_loop`: Whether to construct the scheduler with main loop support.
     ///
     /// Calls the openDAQ C function `daqInstanceBuilder_setUsingSchedulerMainLoop()`.
     pub fn set_using_scheduler_main_loop(&self, use_main_loop: bool) -> Result<()> {
@@ -815,9 +855,10 @@ impl Instance {
     }
 
     /// Gets the current root device.
+    /// All Device calls invoked on the Instance are forwarded to the current root device.
     ///
     /// # Returns
-    /// - `root_device`: The current root device. All Device calls invoked on the Instance are forwarded to the current root device.
+    /// - `root_device`: The current root device.
     ///
     /// Calls the openDAQ C function `daqInstance_getRootDevice()`.
     pub fn root_device(&self) -> Result<Option<Device>> {
@@ -828,10 +869,11 @@ impl Instance {
     }
 
     /// Adds a device with the connection string as root device.
+    /// All Device calls invoked on the Instance are forwarded to the root device. The root device can only be set once.
     ///
     /// # Parameters
     /// - `connection_string`: The connection string containing the address of the device.
-    /// - `config`: A config object to configure a client device. This object can contain properties like max sample rate, port to use for 3rd party communication, number of channels to generate, or other device specific settings. In case of nullptr, a default configuration is used. All Device calls invoked on the Instance are forwarded to the root device. The root device can only be set once.
+    /// - `config`: A config object to configure a client device. This object can contain properties like max sample rate, port to use for 3rd party communication, number of channels to generate, or other device specific settings. In case of nullptr, a default configuration is used.
     ///
     /// Calls the openDAQ C function `daqInstance_setRootDevice()`.
     pub fn set_root_device(&self, connection_string: &str) -> Result<()> {
@@ -842,10 +884,11 @@ impl Instance {
     }
 
     /// Adds a device with the connection string as root device.
+    /// All Device calls invoked on the Instance are forwarded to the root device. The root device can only be set once.
     ///
     /// # Parameters
     /// - `connection_string`: The connection string containing the address of the device.
-    /// - `config`: A config object to configure a client device. This object can contain properties like max sample rate, port to use for 3rd party communication, number of channels to generate, or other device specific settings. In case of nullptr, a default configuration is used. All Device calls invoked on the Instance are forwarded to the root device. The root device can only be set once.
+    /// - `config`: A config object to configure a client device. This object can contain properties like max sample rate, port to use for 3rd party communication, number of channels to generate, or other device specific settings. In case of nullptr, a default configuration is used.
     ///
     /// Calls the openDAQ C function `daqInstance_setRootDevice()`.
     pub fn set_root_device_with(&self, connection_string: &str, config: Option<&PropertyObject>) -> Result<()> {

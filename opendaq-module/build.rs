@@ -1,0 +1,47 @@
+// Compiles the C++ adapter against an openDAQ SDK.
+//
+// OPENDAQ_SDK_DIR names the SDK: the directory holding include/ and lib/ of
+// an official openDAQ package.  The module links against OPENDAQ_LINK_DIR when
+// it is set, which names the openDAQ libraries of the installation that will
+// load the module (the Python package's folder, for instance); otherwise
+// against the SDK's lib/.
+use std::path::PathBuf;
+
+fn main() {
+    println!("cargo:rerun-if-env-changed=OPENDAQ_SDK_DIR");
+    println!("cargo:rerun-if-env-changed=OPENDAQ_LINK_DIR");
+    println!("cargo:rerun-if-changed=adapter/adapter.cpp");
+    println!("cargo:rerun-if-changed=adapter/adapter.h");
+
+    let sdk = PathBuf::from(std::env::var("OPENDAQ_SDK_DIR").expect(
+        "OPENDAQ_SDK_DIR must name an openDAQ SDK (the directory holding include/ and lib/)",
+    ));
+    let lib = std::env::var("OPENDAQ_LINK_DIR")
+        .map(PathBuf::from)
+        .unwrap_or_else(|_| sdk.join("lib"));
+
+    cc::Build::new()
+        .cpp(true)
+        .std("c++17")
+        .file("adapter/adapter.cpp")
+        .include(sdk.join("include"))
+        // The definitions openDAQ's CMake targets give every module.
+        .define("OPENDAQ_ENABLE_PARAMETER_VALIDATION", None)
+        .define("OPENDAQ_THREAD_SAFE", None)
+        .define("OPENDAQ_SKIP_LIB_LINK", None)
+        .define("OPENDAQ_ENABLE_ACCESS_CONTROL", None)
+        .define("OPENDAQ_LINKS_CORE_OBJECTS", None)
+        .define("OPENDAQ_LINKS_OPENDAQ", None)
+        .define("OPENDAQ_TRACK_SHARED_LIB_OBJECT_COUNT", None)
+        .define("FMT_HEADER_ONLY", "1")
+        // The official packages are release builds; match their headers' view.
+        .define("NDEBUG", None)
+        .flag_if_supported("-Wno-deprecated-declarations")
+        .flag_if_supported("-Wno-unused-parameter")
+        .compile("opendaq_module_adapter");
+
+    println!("cargo:rustc-link-search=native={}", lib.display());
+    for name in ["opendaq-64-3", "daqcoreobjects-64-3", "daqcoretypes-64-3"] {
+        println!("cargo:rustc-link-lib=dylib={name}");
+    }
+}

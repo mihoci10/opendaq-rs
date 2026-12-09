@@ -10,12 +10,13 @@
 mod common;
 
 use std::collections::HashMap;
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use opendaq::{
-    BlockReader, Channel, ComponentKind, DataDescriptorBuilder, DataPacket, DataRule, Folder,
-    FunctionObject, MultiReader, Procedure, ReadTimeoutType, SampleType, SignalConfig,
-    StreamReader, StreamReaderOptions, TickConverter, Value,
+    BlockReader, Channel, Component, ComponentKind, DataDescriptorBuilder, DataPacket, DataRule,
+    EnumerationType, Folder, FunctionObject, MultiReader, Procedure, ReadTimeoutType, SampleType,
+    Signal, SignalConfig, StreamReader, StreamReaderOptions, TailReader, TickConverter, Value,
 };
 
 #[test]
@@ -184,59 +185,42 @@ fn high_level_multi_reader() -> opendaq::Result<()> {
     let device = root_device
         .add_device("daqref://device0")?
         .expect("no device added");
-    let ch0 = device
-        .find_component("IO/AI/RefCh0")?
-        .expect("no RefCh0")
-        .cast::<Channel>()?;
-    let ch1 = device
-        .find_component("IO/AI/RefCh1")?
-        .expect("no RefCh1")
-        .cast::<Channel>()?;
-    let signals = vec![
-        ch0.signals()?
-            .into_iter()
-            .next()
-            .expect("no signal on RefCh0"),
-        ch1.signals()?
-            .into_iter()
-            .next()
-            .expect("no signal on RefCh1"),
-    ];
+    let signals: Vec<Signal> = device
+        .channels()?
+        .iter()
+        .take(2)
+        .map(|channel| Ok(channel.signals()?[0].clone()))
+        .collect::<opendaq::Result<_>>()?;
     let reader = MultiReader::<f64>::new(&signals)?;
 
-    // The first reads only synchronise the streams; loop until aligned data.
-    for _ in 0..30 {
-        let (values, domain) = reader.read_with_domain(10, 1000)?;
-        if domain[0].is_empty() {
-            continue;
-        }
-        assert_eq!(
-            values.len(),
-            2,
-            "multi reader should return one value vector per signal"
-        );
-        assert_eq!(
-            domain.len(),
-            2,
-            "multi reader should return one domain vector per signal"
-        );
-        assert_eq!(
-            values[0].len(),
-            values[1].len(),
-            "all per-signal value vectors should share the same length"
-        );
-        assert_eq!(
-            domain[0], domain[1],
-            "synchronised signals should share identical domain ticks"
-        );
-        assert_eq!(
-            reader.read(5, 1000)?.len(),
-            2,
-            "multi reader read should also return one vector per signal"
-        );
-        return Ok(());
-    }
-    panic!("multi reader did not synchronise within the attempt budget");
+    // The first read synchronises the signals and reads past their initial
+    // descriptors, so it returns the whole count.
+    let (values, domain) = reader.read_with_domain(10, 1000)?;
+    assert_eq!(
+        values.len(),
+        2,
+        "multi reader should return one value vector per signal"
+    );
+    assert_eq!(
+        domain.len(),
+        2,
+        "multi reader should return one domain vector per signal"
+    );
+    assert_eq!(
+        (values[0].len(), values[1].len()),
+        (10, 10),
+        "the first read should return every requested sample of each signal"
+    );
+    assert_eq!(
+        domain[0], domain[1],
+        "synchronised signals should share identical domain ticks"
+    );
+    assert_eq!(
+        reader.read(5, 1000)?.len(),
+        2,
+        "multi reader read should also return one vector per signal"
+    );
+    Ok(())
 }
 
 #[test]
@@ -359,6 +343,168 @@ fn high_level_stream_reader_2d_signal() -> opendaq::Result<()> {
     assert!(
         complete,
         "the FFT stream did not produce 3 spectra with domain within the attempt budget"
+    );
+    Ok(())
+}
+
+/// The FFT block's dimensioned output, once its descriptor carries `bins`.
+fn wait_for_bins(signal: &Signal, bins: usize) -> opendaq::Result<()> {
+    for _ in 0..100 {
+        if let Some(descriptor) = signal.descriptor()? {
+            if descriptor
+                .dimensions()?
+                .first()
+                .map(|d| d.size())
+                .transpose()?
+                == Some(bins)
+            {
+                return Ok(());
+            }
+        }
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    panic!("the FFT signal never reached {bins} bins");
+}
+
+#[test]
+fn high_level_readers_follow_dimension_changes() -> opendaq::Result<()> {
+    // Every reader must size its buffer by the width it is decoding, and stop
+    // where that width changes; a buffer sized otherwise is overrun.
+    let _guard = common::instance_lock();
+    let instance = common::make_test_instance();
+    let channel = common::make_ref_channel(&instance);
+    let fft = instance
+        .add_function_block("RefFBModuleFFT")?
+        .expect("no FFT function block");
+    fft.set_property_value("BlockSize", 16)?;
+    fft.input_ports()?[0].connect(&channel.signals()?[0])?;
+    let signal = fft.signals()?.into_iter().next().expect("no FFT output");
+    wait_for_bins(&signal, 16)?;
+
+    let stream = StreamReader::<f64>::new(&signal)?;
+    let tail = TailReader::<f64>::new(&signal, 64)?;
+    let blocks = BlockReader::<f64>::new(&signal, 2)?;
+    assert!(
+        MultiReader::<f64>::new(std::slice::from_ref(&signal)).is_err(),
+        "a multi reader should refuse a dimensioned signal"
+    );
+
+    std::thread::sleep(Duration::from_millis(300));
+    fft.set_property_value("BlockSize", 32)?;
+    wait_for_bins(&signal, 32)?;
+
+    let (mut stream_widths, mut tail_widths, mut block_widths) = (vec![], vec![], vec![]);
+    for _ in 0..60 {
+        let read = stream.read(1000, 50)?;
+        assert_eq!(read.values().len(), read.sample_count() * read.width());
+        if !read.is_empty() {
+            stream_widths.push(read.width());
+        }
+        let read = tail.read(4)?;
+        assert_eq!(read.values().len(), read.sample_count() * read.width());
+        if !read.is_empty() {
+            tail_widths.push(read.width());
+        }
+        let read = blocks.read(4, 50)?;
+        assert_eq!(read.values().len(), read.sample_count() * read.width());
+        if !read.is_empty() {
+            block_widths.push(read.width());
+        }
+        if stream_widths.last() == Some(&32)
+            && tail_widths.last() == Some(&32)
+            && block_widths.last() == Some(&64)
+        {
+            break;
+        }
+    }
+    assert_eq!(
+        stream_widths.first(),
+        Some(&16),
+        "stream reads start at 16 bins: {stream_widths:?}"
+    );
+    assert_eq!(
+        stream_widths.last(),
+        Some(&32),
+        "stream reads move to 32 bins: {stream_widths:?}"
+    );
+    assert_eq!(
+        tail_widths.last(),
+        Some(&32),
+        "tail reads move to 32 bins: {tail_widths:?}"
+    );
+    assert_eq!(
+        block_widths.first(),
+        Some(&32),
+        "a block of 2 spectra of 16 bins: {block_widths:?}"
+    );
+    assert_eq!(
+        block_widths.last(),
+        Some(&64),
+        "a block of 2 spectra of 32 bins: {block_widths:?}"
+    );
+    Ok(())
+}
+
+#[test]
+fn high_level_typed_events() -> opendaq::Result<()> {
+    let _guard = common::instance_lock();
+    let instance = common::make_test_instance();
+    let device = instance
+        .add_device("daqref://device0")?
+        .expect("no device added");
+    let channel = device.channels()?[0].clone();
+
+    // A property write arrives with the object written and typed arguments,
+    // until the subscription is removed.
+    let writes = Arc::new(Mutex::new(Vec::new()));
+    let subscription = channel.on_property_value_write("Frequency")?.subscribe({
+        let writes = writes.clone();
+        move |object, args| {
+            let id = object.cast::<Component>().and_then(|c| c.local_id());
+            let value = args.value().ok().and_then(|v| v.as_f64());
+            writes.lock().unwrap().push((id.unwrap_or_default(), value));
+        }
+    })?;
+    channel.set_property_value("Frequency", 12.0)?;
+    subscription.unsubscribe()?;
+    channel.set_property_value("Frequency", 13.0)?;
+    assert_eq!(
+        *writes.lock().unwrap(),
+        [("RefCh0".to_string(), Some(12.0))],
+        "a typed write handler should see its object and value until unsubscribed"
+    );
+
+    // The context's core event: a component's change comes with the
+    // component, a change to the type manager with none.
+    let context = instance.context()?.expect("no context");
+    let events = Arc::new(Mutex::new(Vec::new()));
+    let subscription = context.on_core_event()?.subscribe({
+        let events = events.clone();
+        move |component, args| {
+            let id = component.map(|c| c.local_id().unwrap_or_default());
+            events
+                .lock()
+                .unwrap()
+                .push((args.event_name().unwrap_or_default(), id));
+        }
+    })?;
+    channel.set_property_value("Amplitude", 3.0)?;
+    let types = context.type_manager()?.expect("no type manager");
+    let enumeration = EnumerationType::new("TypedEventsTest", vec!["A", "B"], 0)?;
+    types.add_type(&enumeration)?;
+    subscription.unsubscribe()?;
+    types.remove_type("TypedEventsTest")?;
+    let events = events.lock().unwrap();
+    assert!(
+        events.contains(&(
+            "PropertyValueChanged".to_string(),
+            Some("RefCh0".to_string())
+        )),
+        "a component's core event should carry the component: {events:?}"
+    );
+    assert!(
+        events.contains(&("TypeAdded".to_string(), None)),
+        "a type manager's core event should carry no component: {events:?}"
     );
     Ok(())
 }

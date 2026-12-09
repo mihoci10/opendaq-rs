@@ -11,9 +11,11 @@ use crate::generated::*;
 use std::ffi::c_char;
 
 /// An allocator used to allocate memory.
+///
 /// The default BB allocator simply uses `malloc`, but the user can implement a custom allocator to
 /// override this behavior (perhaps using a memory pool or different allocation strategy). An
 /// example/reference implementation is provided which uses Microsoft `mimalloc`.
+///
 /// Wrapper over the openDAQ `daqAllocator` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -57,11 +59,16 @@ impl crate::value::FromDaqOwned for Allocator {
     }
 }
 
-/// Represents a connection between an Input port and Signal. Acts as a queue for packets sent by the signal, which can be read by the input port and the input port's owner.
+/// Represents a connection between an Input port and Signal. Acts as a queue
+/// for packets sent by the signal, which can be read by the input port and the input port's
+/// owner.
+///
 /// The Connection provides standard queue methods, allowing for packets to be put at the back
 /// of the queue, and popped from the front. Additionally, the front packet can be inspected via
 /// `peek`, and the number of queued packets can be obtained through `getPacketCount`.
+///
 /// The Connection has a reference to the connected Signal and Input port.
+///
 /// Wrapper over the openDAQ `daqConnection` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -105,8 +112,6 @@ impl crate::value::FromDaqOwned for Connection {
     }
 }
 
-/// @ingroup opendaq_signal_path
-/// @addtogroup opendaq_connection ConnectionInternal
 /// Wrapper over the openDAQ `daqConnectionInternal` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -151,6 +156,7 @@ impl crate::value::FromDaqOwned for ConnectionInternal {
 }
 
 /// Describes the data sent by a signal, defining how they are to be interpreted by anyone receiving the signal's packets.
+///
 /// The data descriptor provides all information required on how to process data buffers, and how to interpret the data.
 /// It contains the following fields:
 /// - `Name`: A descriptive name of the data being described. In example, when the values describe the amplitude of spectrum data, the name
@@ -177,24 +183,36 @@ impl crate::value::FromDaqOwned for ConnectionInternal {
 /// common synchronization source (all the signals in a group either come from the same device or are synchronized
 /// using a protocol, such as PTP, NTP, IRIG, etc.). Those signals can always be read together, implying that a
 /// Multi Reader can be used to read the signals if their sampling rates are compatible.
-/// @subsection data_descriptor_dimensions Dimensions
+///
+/// # Dimensions
+///
 /// The list of dimensions determines the rank of values described by the descriptor. In example, if the list contains 1 dimension, the data
 /// values are vectors. If it contains 2, the data values are matrices, if 0, the descriptor describes a single value.
+///
 /// When the data is placed into packet buffers, the values are laid out in packet buffers linearly, where each value fills up
 /// `sizeof(sampleType) * (dimensionSize1 * dimensionSize2 *...)` bytes.
+///
 /// Data descriptor objects implement the Struct methods internally and are Core type `ctStruct`.
-/// @subsection data_descriptor_struct_fields Struct fields
+///
+/// # Struct fields
+///
 /// A DataDescriptor with the `StructFields` field filled with other descriptors is used to represent signal data in the form of structures.
 /// It allows for custom and complex structures to be described and sent by a signal.
+///
 /// When evaluating a struct descriptor, their struct field values are laid out in the packet buffers in the order they are placed in
 /// the `structFields` list. Eg. a struct with 3 fields, of types \[int64_t, float, double\] will have a buffer composed of an int64_t value,
 /// followed by a float, and lastly a double value.
+///
 /// Note that if the Dimensions field of the DataDescriptor is not empty, struct data can also be of a higher rank
 /// (eg. a vector/matrix of structs).
-/// @subsection data_descriptor_calculation_order Value calculation
+///
+/// # Value calculation
+///
 /// Besides the struct fields and dimensions, the Value descriptor also provides 4 fields which need to be taken into account and calculated
 /// when reading packet buffers: `Rule`, `Resolution`, `Origin`, and `PostScaling`.
-/// @subsubsection data_descriptor_calculation_without_scaling Without `PostScaling`
+///
+/// ## Without `PostScaling`
+///
 /// 1. Check and apply `Rule`:
 /// - If the rule is `explicit`, the values of a packet are present in the packet's data buffer
 /// - If not `explicit`, the packet's values need to be calculated. To calculate them, take the PacketOffset and SampleCount of the
@@ -208,10 +226,14 @@ impl crate::value::FromDaqOwned for ConnectionInternal {
 /// - If the `Origin` is set, take the value from 2. and add it to the `Origin`.
 /// In example, if using the Unix Epoch, a value `1669279690` in seconds would mean Thursday, 24 November 2022 08:48:10 GMT.
 /// - If not set, keep the value from 2.
-/// @subsubsection data_descriptor_calculation_with_scaling With `PostScaling`
+///
+/// ## With `PostScaling`
+///
 /// If `PostScaling` is set, the `Rule` must be explicit, while `Resolution` and `Origin` must not be configured.
+///
 /// To calculate the value with `PostScaling` configured, take the values of the packet's data buffer and apply the post scaling to each
 /// value in the buffer: `Value = PostScaling(Value)`, eg. `Value = Value * Scale + Offset`
+///
 /// Wrapper over the openDAQ `daqDataDescriptor` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -255,7 +277,9 @@ impl crate::value::FromDaqOwned for DataDescriptor {
     }
 }
 
-/// Builder component of Data descriptor objects. Contains setter methods that allow for Data descriptor parameter configuration, and a `build` method that builds the Data descriptor.
+/// Builder component of Data descriptor objects. Contains setter methods that allow for Data descriptor
+/// parameter configuration, and a `build` method that builds the Data descriptor.
+///
 /// Wrapper over the openDAQ `daqDataDescriptorBuilder` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -300,11 +324,14 @@ impl crate::value::FromDaqOwned for DataDescriptorBuilder {
 }
 
 /// Packet that contains data sent by a signal. The data can be either explicit, or implicit.
+///
 /// Explicit data is contained within a signal's buffer, accessible through `getRawData`, while implicit
 /// packets do not carry any data. Their values are calculated given a rule, packet offset, and the index of
 /// a sample within the data buffer.
+///
 /// To obtain implicitly calculated, or scaled values, `getData` should be used. The data descriptor and sample
 /// count provide information about the type and amount of data available at the obtained address.
+///
 /// Wrapper over the openDAQ `daqDataPacket` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -348,28 +375,43 @@ impl crate::value::FromDaqOwned for DataPacket {
     }
 }
 
-/// Rule that defines how a signal value is calculated from an implicit initialization value when the rule type is not `Explicit`.
+/// Rule that defines how a signal value is calculated from an implicit initialization
+/// value when the rule type is not `Explicit`.
+///
 /// Data rule objects implement the Struct methods internally and are Core type `ctStruct`.
-/// @subsection data_rule_explicit Explicit rule
+///
+/// # Explicit rule
+///
 /// When the rule type of the Data rule is set to `Explicit`, the values passed through the signal path, described by
 /// the Value descriptor are stored in packet buffers.
+///
 /// The Explicit rule can have 2 optional parameters:
+///
 /// - `minExpectedDelta`: Specifies the minimum difference in value between two subsequent samples
 /// - `maxExpectedDelta`: Specifies the maximum difference in value between two subsequent samples
+///
 /// These are mostly used for domain signals to specify the expected rate of a signal, or the expected timeout of a signal.
 /// The delta parameters should be configured to match the deltas in terms of the raw signal values (before scaling/resolution
 /// are applied).
+///
 /// An explicit rule must have either both or none of these parameters. To use only one, the other must be set to 0.
-/// @subsection data_rule_implicit Implicit rule
+///
+/// # Implicit rule
+///
 /// When the rule type of the Data rule is not `Explicit`, the buffers of packets are empty. The values must instead be
 /// calculated via the Implicit value found in the packet buffers in conjunction with the parameters of the rule. Each
 /// implicit rule type specifies its own required set of parameters.
-/// @subsubsection data_rule_linear Linear rule
+///
+/// ## Linear rule
+///
 /// The parameters include a `delta` and `start` integer members. The values are calculated according to the following
 /// equation: \<em\>packetOffset + sampleIndex * delta + start\</em\>.
-/// @subsubsection data_rule_linear Constant rule
+///
+/// ## Constant rule
+///
 /// The parameters contain a `constant` number member. The value described by the constant rule is always equal to the
 /// constant.
+///
 /// Wrapper over the openDAQ `daqDataRule` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -413,7 +455,9 @@ impl crate::value::FromDaqOwned for DataRule {
     }
 }
 
-/// Configuration component of Data rule objects. Contains setter methods that allow for Data rule parameter configuration, and a `build` method that builds the Data rule.
+/// Configuration component of Data rule objects. Contains setter methods that allow for Data rule
+/// parameter configuration, and a `build` method that builds the Data rule.
+///
 /// Wrapper over the openDAQ `daqDataRuleBuilder` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -458,9 +502,11 @@ impl crate::value::FromDaqOwned for DataRuleBuilder {
 }
 
 /// Callback which is called when external memory is no longer needed and can be freed.
+///
 /// This interface is used with blueberry packets that are created with external memory. Provider
 /// of external memory is responsible to provide a custom deleter, which is called when the packet is
 /// destroyed.
+///
 /// Wrapper over the openDAQ `daqDeleter` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -505,21 +551,27 @@ impl crate::value::FromDaqOwned for Deleter {
 }
 
 /// Describes a dimension of the signal's data. Eg. a column/row in a matrix.
+///
 /// Dimension objects define the size and labels of a single data dimension. Labels, in concert
 /// with the unit, provide information about the position of data in a structure. For example, for vector
 /// rank data in a frequency domain, the unit would be Hz, and the labels would range from the minimum to the maximum
 /// frequency of the spectrum.
+///
 /// The number of dimensions a sample descriptor defines the rank of the signals data. When no dimensions are
 /// present, one sample is a single value. When there's one dimension, a sample contains a vector of values,
 /// when there are three a sample contains a matrix. Higher ranks of data can be represented by adding more
 /// dimension objects to a sample descriptor.
+///
 /// The labels can be defined with a Rule (in example a linear rule with a coefficient and offset), where the
 /// the data index is the input to the rule. In example
 /// A Linear rule with coefficient = 5, offset = 10, size = 5 provides the following list of labels:
 /// \[10, 15, 20, 25, 30\]
+///
 /// To specify the labels can explicitly, the List dimension rule can be used. The list rule allows for a list of
 /// numbers, strings, or ranges to be used as the dimension labels.
+///
 /// Dimension objects implement the Struct methods internally and are Core type `ctStruct`.
+///
 /// Wrapper over the openDAQ `daqDimension` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -563,7 +615,9 @@ impl crate::value::FromDaqOwned for Dimension {
     }
 }
 
-/// Configuration component of Dimension objects. Contains setter methods that allow for Dimension parameter configuration, and a `build` method that builds the Dimension.
+/// Configuration component of Dimension objects. Contains setter methods that allow for Dimension
+/// parameter configuration, and a `build` method that builds the Dimension.
+///
 /// Wrapper over the openDAQ `daqDimensionBuilder` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -608,25 +662,38 @@ impl crate::value::FromDaqOwned for DimensionBuilder {
 }
 
 /// Rule that defines the labels (alternatively called bins, ticks) of a dimension.
+///
 /// Each dimension has a rule, which is queried and parsed by the dimension `getLabels` and `getSize` calls.
 /// Three different rule types are supported by openDAQ, with all others having to be set to `custom` type, requiring
 /// anyone using them to parse them manually.
+///
 /// Dimension rule objects implement the Struct methods internally and are Core type `ctStruct`.
-/// @subsection dimension_rule_types Rule types
-/// @subsubsection linear_dimension_rule Linear dimension rule
+///
+/// # Rule types
+///
+/// ## Linear dimension rule
+///
 /// The parameters include a `delta`, `start`, and `size` number members. The list of labels of size `size` is generated by
 /// the equation: \<em\>index * delta + start\</em\>, where the index starts with 0 and goes up to `size - 1`.
+///
 /// In example: `delta = 10, start = 5, size = 5` produces the following list of samples -\> \[5, 15, 25, 35, 45\]
-/// @subsubsection logarithmic_dimension_rule Logarithmic dimension rule
+///
+/// ## Logarithmic dimension rule
+///
 /// The parameters include a `delta`, `start`, `base` and `size` number members. The list of labels of size `size` is generated by
 /// the equation: \<em\>base ^ (index * delta + start)\</em\>, where the index starts with 0 and goes up to `size - 1`.
+///
 /// In example: `delta = 1, start = -2, base = 10 size = 5` produces the following list of samples -\> \[0.01, 0.1, 1, 10, 20\]
-/// @subsubsection list_dimension_rule List dimension rule
+///
+/// ## List dimension rule
+///
 /// The parameters include a `list` list-typed member. The `list` contains labels, implicitly also defining the dimension size.
 /// The labels in the list can be either strings, numbers, or ranges.
+///
 /// String example list: `list` = \["banana", "apple", "coconut"\]
 /// Number example list: = \[1.2, 10.5, 20.2, 50.7\]
 /// Range example list: \[1-10, 10-20, 20-30, 30-40, 40-50\]
+///
 /// Wrapper over the openDAQ `daqDimensionRule` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -670,7 +737,9 @@ impl crate::value::FromDaqOwned for DimensionRule {
     }
 }
 
-/// Configuration component of Dimension rule objects. Contains setter methods that allow for Dimension rule parameter configuration, and a `build` method that builds the Dimension rule.
+/// Configuration component of Dimension rule objects. Contains setter methods that allow for Dimension rule
+/// parameter configuration, and a `build` method that builds the Dimension rule.
+///
 /// Wrapper over the openDAQ `daqDimensionRuleBuilder` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -714,7 +783,9 @@ impl crate::value::FromDaqOwned for DimensionRuleBuilder {
     }
 }
 
-/// Internal functions used by openDAQ core. This interface should never be used in client SDK or module code.
+/// Internal functions used by openDAQ core. This interface should never be used in
+/// client SDK or module code.
+///
 /// Wrapper over the openDAQ `daqInputPortPrivate` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -759,6 +830,7 @@ impl crate::value::FromDaqOwned for InputPortPrivate {
 }
 
 /// Used to subscribe to packet destruction
+///
 /// Wrapper over the openDAQ `daqPacketDestructCallback` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -803,7 +875,9 @@ impl crate::value::FromDaqOwned for PacketDestructCallback {
 }
 
 /// Describes a range of values between the `lowValue` and `highValue` boundaries.
+///
 /// Range objects implement the Struct methods internally and are Core type `ctStruct`.
+///
 /// Wrapper over the openDAQ `daqRange` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -847,7 +921,9 @@ impl crate::value::FromDaqOwned for Range {
     }
 }
 
-/// Builder component of Reference Domain Info objects. Contains setter methods that allow for Reference Domain Info parameter configuration, and a `build` method that builds the Reference Domain Info.
+/// Builder component of Reference Domain Info objects. Contains setter methods that allow for Reference Domain Info
+/// parameter configuration, and a `build` method that builds the Reference Domain Info.
+///
 /// Wrapper over the openDAQ `daqReferenceDomainInfoBuilder` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -891,8 +967,6 @@ impl crate::value::FromDaqOwned for ReferenceDomainInfoBuilder {
     }
 }
 
-/// @ingroup opendaq_packets
-/// @addtogroup opendaq_reusable_data_packet Reusable Data packet
 /// Wrapper over the openDAQ `daqReusableDataPacket` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -937,6 +1011,7 @@ impl crate::value::FromDaqOwned for ReusableDataPacket {
 }
 
 /// Private rule interface implemented by Dimension rules, Data rules and Scaling. Allows for parameter verification.
+///
 /// Wrapper over the openDAQ `daqRulePrivate` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -980,19 +1055,28 @@ impl crate::value::FromDaqOwned for RulePrivate {
     }
 }
 
-/// Signal descriptor field that defines a scaling transformation, which should be applied to data carried by the signal's packets when read.
+/// Signal descriptor field that defines a scaling transformation, which should be
+/// applied to data carried by the signal's packets when read.
+///
 /// Each scaling specifies its `scalingType` and parses the parameters accordingly. The parameters
 /// are to be interpreted and used as specified by each specific scaling type as detailed below.
+///
 /// Additionally, each Scaling object states is input and output data types. The inputDataType
 /// describes the raw data type of the signal value (that data is input into the scaling scaling),
 /// while the outputDataType should match the sample type of the signal's value descriptor.
+///
 /// Scaling objects implement the Struct methods internally and are Core type `ctStruct`.
-/// @subsection scaling_types Scaling types
-/// @subsubsection scaling_types_linear Linear scaling
+///
+/// # Scaling types
+///
+/// ## Linear scaling
+///
 /// Linear scaling parameters must have two entries:
 /// - Scale: coefficient by which the input data is to be multiplied
 /// - Offset: a constant that is added to the \<em\>scale * value\</em\> multiplication result
+///
 /// The linear scaling output is calculated as follows: \<em\>inputValue * scale + offset\</em\>
+///
 /// Wrapper over the openDAQ `daqScaling` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -1036,7 +1120,9 @@ impl crate::value::FromDaqOwned for Scaling {
     }
 }
 
-/// Configuration component of Scaling objects. Contains setter methods that allow for Scaling parameter configuration, and a `build` method that builds the Scaling object.
+/// Configuration component of Scaling objects. Contains setter methods that allow for Scaling
+/// parameter configuration, and a `build` method that builds the Scaling object.
+///
 /// Wrapper over the openDAQ `daqScalingBuilder` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -1080,7 +1166,9 @@ impl crate::value::FromDaqOwned for ScalingBuilder {
     }
 }
 
-/// Internal functions used by openDAQ core. This interface should never be used in client SDK or module code.
+/// Internal functions used by openDAQ core. This interface should never be used in
+/// client SDK or module code.
+///
 /// Wrapper over the openDAQ `daqScalingCalcPrivate` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -1124,10 +1212,13 @@ impl crate::value::FromDaqOwned for ScalingCalcPrivate {
     }
 }
 
-/// The configuration component of a Signal. Allows for configuration of its properties, managing its streaming sources, and sending packets through its connections.
+/// The configuration component of a Signal. Allows for configuration of its properties,
+/// managing its streaming sources, and sending packets through its connections.
+///
 /// The Signal config is most often accessible only to the devices or function blocks that own
 /// the signal. They react on property, or input signal changes to modify a signal's data descriptor,
 /// and send processed/acquired data down its signal path.
+///
 /// Wrapper over the openDAQ `daqSignalConfig` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -1171,7 +1262,10 @@ impl crate::value::FromDaqOwned for SignalConfig {
     }
 }
 
-/// Internal functions of a signal containing event methods that are called on certain events. Eg. when a signal is connected to an input port, or when a signal is used as a domain signal of another.
+/// Internal functions of a signal containing event methods that are called on certain
+/// events. Eg. when a signal is connected to an input port, or when a signal is used as a domain
+/// signal of another.
+///
 /// Wrapper over the openDAQ `daqSignalEvents` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -1215,7 +1309,9 @@ impl crate::value::FromDaqOwned for SignalEvents {
     }
 }
 
-/// Internal functions used by openDAQ core. This interface should never be used in client SDK or module code.
+/// Internal functions used by openDAQ core. This interface should never be used in
+/// client SDK or module code.
+///
 /// Wrapper over the openDAQ `daqSignalPrivate` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -1308,9 +1404,10 @@ impl Connection {
     }
 
     /// Removes all packets from the queue.
+    /// Removing all packets can be more efficient than dequeuing packet by packet in heavily loaded systems.
     ///
     /// # Returns
-    /// - `packets`: The removed packets. Removing all packets can be more efficient than dequeuing packet by packet in heavily loaded systems.
+    /// - `packets`: The removed packets.
     ///
     /// Calls the openDAQ C function `daqConnection_dequeueAll()`.
     pub fn dequeue_all(&self) -> Result<Vec<Packet>> {
@@ -1333,9 +1430,11 @@ impl Connection {
     }
 
     /// Places a packet at the back of the queue. The reference of the packet is stolen.
+    /// After calling the method, the packet should not be touched again. The ownership of the packet
+    /// is taken by underlying connections and it could be destroyed before the function returns.
     ///
     /// # Parameters
-    /// - `packet`: The packet to be enqueued. After calling the method, the packet should not be touched again. The ownership of the packet is taken by underlying connections and it could be destroyed before the function returns.
+    /// - `packet`: The packet to be enqueued.
     ///
     /// Calls the openDAQ C function `daqConnection_enqueueAndStealRef()`.
     pub fn enqueue_and_steal_ref(&self, packet: &Packet) -> Result<()> {
@@ -1358,9 +1457,11 @@ impl Connection {
     }
 
     /// Places multiple packets at the back of the queue. The references of the packets are stolen.
+    /// After calling the method, the packets should not be touched again. The ownership of the packets
+    /// is taken by underlying connections and it could be destroyed before the function returns.
     ///
     /// # Parameters
-    /// - `packets`: The packets to be enqueued. After calling the method, the packets should not be touched again. The ownership of the packets is taken by underlying connections and it could be destroyed before the function returns.
+    /// - `packets`: The packets to be enqueued.
     ///
     /// Calls the openDAQ C function `daqConnection_enqueueMultipleAndStealRef()`.
     pub fn enqueue_multiple_and_steal_ref(&self, packets: &[Packet]) -> Result<()> {
@@ -1371,9 +1472,10 @@ impl Connection {
     }
 
     /// Places a packet at the back of the queue.
+    /// The connection notifies the listener on the same thread that this method was called.
     ///
     /// # Parameters
-    /// - `packet`: The packet to be enqueued. The connection notifies the listener on the same thread that this method was called.
+    /// - `packet`: The packet to be enqueued.
     ///
     /// Calls the openDAQ C function `daqConnection_enqueueOnThisThread()`.
     pub fn enqueue_on_this_thread(&self, packet: &Packet) -> Result<()> {
@@ -1383,9 +1485,10 @@ impl Connection {
     }
 
     /// Places a packet at the back of the queue.
+    /// The connection schedules the `onPacketReceived` notification.
     ///
     /// # Parameters
-    /// - `packet`: The packet to be enqueued. The connection schedules the `onPacketReceived` notification.
+    /// - `packet`: The packet to be enqueued.
     ///
     /// Calls the openDAQ C function `daqConnection_enqueueWithScheduler()`.
     pub fn enqueue_with_scheduler(&self, packet: &Packet) -> Result<()> {
@@ -1394,7 +1497,8 @@ impl Connection {
         Ok(())
     }
 
-    /// Gets the number of samples available in the queued packets. The returned value ignores any Sample-Descriptor changes.
+    /// Gets the number of samples available in the queued packets.
+    /// The returned value ignores any Sample-Descriptor changes.
     ///
     /// # Returns
     /// - `samples`: The total amount of samples currently available in the stored packets.
@@ -1433,7 +1537,8 @@ impl Connection {
         Ok(__packet_count)
     }
 
-    /// Gets the number of same-type samples available in the queued packets. The returned value is up-to the next Sample-Descriptor-Changed packet if any.
+    /// Gets the number of same-type samples available in the queued packets.
+    /// The returned value is up-to the next Sample-Descriptor-Changed packet if any.
     ///
     /// # Returns
     /// - `samples`: The total amount of same-type samples currently available in the stored packets.
@@ -1446,7 +1551,8 @@ impl Connection {
         Ok(__samples)
     }
 
-    /// Gets the number of samples available in the queued packets until the next event packet. The returned value is up-to the next Event packet if any.
+    /// Gets the number of samples available in the queued packets until the next event packet.
+    /// The returned value is up-to the next Event packet if any.
     ///
     /// # Returns
     /// - `samples`: The total amount of samples currently available in the stored packets until the next event packet.
@@ -1459,7 +1565,8 @@ impl Connection {
         Ok(__samples)
     }
 
-    /// Gets the number of samples available in the queued packets until the next gap packet. The returned value is up-to the next Gap packet if any.
+    /// Gets the number of samples available in the queued packets until the next gap packet.
+    /// The returned value is up-to the next Gap packet if any.
     ///
     /// # Returns
     /// - `samples`: The total amount of samples currently available in the stored packets until the next gap packet.
@@ -1512,9 +1619,11 @@ impl Connection {
     }
 
     /// Returns true if the type of connection is remote.
+    /// Remote connections do not pass any packets. They represent the connection between input ports and signals
+    /// on remote devices.
     ///
     /// # Returns
-    /// - `remote`: True if connection is remote. Remote connections do not pass any packets. They represent the connection between input ports and signals on remote devices.
+    /// - `remote`: True if connection is remote.
     ///
     /// Calls the openDAQ C function `daqConnection_isRemote()`.
     pub fn is_remote(&self) -> Result<bool> {
@@ -1566,7 +1675,8 @@ impl DataDescriptorBuilder {
         Ok(unsafe { crate::marshal::require_object::<DataDescriptorBuilder>(__obj as *mut _, "daqDataDescriptorBuilder_createDataDescriptorBuilder") }?)
     }
 
-    /// Data descriptor copy factory that creates a Data descriptor builder object from a different Data descriptor, copying its parameters.
+    /// Data descriptor copy factory that creates a Data descriptor builder object from a
+    /// different Data descriptor, copying its parameters.
     ///
     /// # Parameters
     /// - `descriptor_to_copy`: The Data descriptor of which configuration should be copied.
@@ -1645,9 +1755,10 @@ impl DataDescriptorBuilder {
     }
 
     /// Gets the Reference Domain Info.
+    /// If set, gives additional information about the reference domain.
     ///
     /// # Returns
-    /// - `reference_domain_info`: The Reference Domain Info. If set, gives additional information about the reference domain.
+    /// - `reference_domain_info`: The Reference Domain Info.
     ///
     /// Calls the openDAQ C function `daqDataDescriptorBuilder_getReferenceDomainInfo()`.
     pub fn reference_domain_info(&self) -> Result<Option<ReferenceDomainInfo>> {
@@ -1736,9 +1847,10 @@ impl DataDescriptorBuilder {
     }
 
     /// Sets the list of the descriptor's dimension's.
+    /// The number of dimensions defines the rank of the signal's data (eg. Vector, Matrix).
     ///
     /// # Parameters
-    /// - `dimensions`: The list of dimensions. The number of dimensions defines the rank of the signal's data (eg. Vector, Matrix).
+    /// - `dimensions`: The list of dimensions.
     ///
     /// Calls the openDAQ C function `daqDataDescriptorBuilder_setDimensions()`.
     pub fn set_dimensions(&self, dimensions: &[Dimension]) -> Result<()> {
@@ -1749,9 +1861,10 @@ impl DataDescriptorBuilder {
     }
 
     /// Sets any extra metadata defined by the data descriptor.
+    /// All objects in the metadata dictionary must be serializable.
     ///
     /// # Parameters
-    /// - `metadata`: Additional metadata of the descriptor as a dictionary. All objects in the metadata dictionary must be serializable.
+    /// - `metadata`: Additional metadata of the descriptor as a dictionary.
     ///
     /// Calls the openDAQ C function `daqDataDescriptorBuilder_setMetadata()`.
     pub fn set_metadata(&self, metadata: impl Into<Value>) -> Result<()> {
@@ -1762,9 +1875,10 @@ impl DataDescriptorBuilder {
     }
 
     /// Sets a descriptive name for the signal's value.
+    /// When, for example, describing the amplitude values of spectrum data, the name would be `Amplitude`.
     ///
     /// # Parameters
-    /// - `name`: The name of the signal value. When, for example, describing the amplitude values of spectrum data, the name would be `Amplitude`.
+    /// - `name`: The name of the signal value.
     ///
     /// Calls the openDAQ C function `daqDataDescriptorBuilder_setName()`.
     pub fn set_name(&self, name: &str) -> Result<()> {
@@ -1775,9 +1889,14 @@ impl DataDescriptorBuilder {
     }
 
     /// Sets the absolute origin of a signal value component.
+    /// An origin can be an arbitrary string that determines the starting point of the signal data.
+    /// All explicit or implicit values are multiplied by the resolution and added to the origin to obtain
+    /// absolute data instead of relative.
+    ///
+    /// Most commonly a time epoch is used, in which case it should be formatted according to the ISO 8601 standard.
     ///
     /// # Parameters
-    /// - `origin`: The absolute origin. An origin can be an arbitrary string that determines the starting point of the signal data. All explicit or implicit values are multiplied by the resolution and added to the origin to obtain absolute data instead of relative. Most commonly a time epoch is used, in which case it should be formatted according to the ISO 8601 standard.
+    /// - `origin`: The absolute origin.
     ///
     /// Calls the openDAQ C function `daqDataDescriptorBuilder_setOrigin()`.
     pub fn set_origin(&self, origin: &str) -> Result<()> {
@@ -1788,9 +1907,11 @@ impl DataDescriptorBuilder {
     }
 
     /// Sets the scaling rule that needs to be applied to explicit/implicit data by readers.
+    /// The OutputDataType of the rule matches the value descriptor's sample type. The InputDataType defines the sample type
+    /// of either the explicit data in packet buffers, or the packet's implicit value's sample type.
     ///
     /// # Parameters
-    /// - `scaling`: The scaling rule. The OutputDataType of the rule matches the value descriptor's sample type. The InputDataType defines the sample type of either the explicit data in packet buffers, or the packet's implicit value's sample type.
+    /// - `scaling`: The scaling rule.
     ///
     /// Calls the openDAQ C function `daqDataDescriptorBuilder_setPostScaling()`.
     pub fn set_post_scaling(&self, scaling: &Scaling) -> Result<()> {
@@ -1800,9 +1921,10 @@ impl DataDescriptorBuilder {
     }
 
     /// Sets the Reference Domain Info.
+    /// If set, gives additional information about the reference domain.
     ///
     /// # Parameters
-    /// - `reference_domain_info`: The Reference Domain Info. If set, gives additional information about the reference domain.
+    /// - `reference_domain_info`: The Reference Domain Info.
     ///
     /// Calls the openDAQ C function `daqDataDescriptorBuilder_setReferenceDomainInfo()`.
     pub fn set_reference_domain_info(&self, reference_domain_info: &ReferenceDomainInfo) -> Result<()> {
@@ -1812,9 +1934,11 @@ impl DataDescriptorBuilder {
     }
 
     /// Sets the value Data rule.
+    /// If explicit, the values will be contained in the packet buffer. Otherwise they are calculated
+    /// using the packet parameter as the input into the rule.
     ///
     /// # Parameters
-    /// - `rule`: The value Data rule. If explicit, the values will be contained in the packet buffer. Otherwise they are calculated using the packet parameter as the input into the rule.
+    /// - `rule`: The value Data rule.
     ///
     /// Calls the openDAQ C function `daqDataDescriptorBuilder_setRule()`.
     pub fn set_rule(&self, rule: &DataRule) -> Result<()> {
@@ -1836,9 +1960,11 @@ impl DataDescriptorBuilder {
     }
 
     /// Sets the fields of the struct, forming a recursive value descriptor definition.
+    /// Contains a list of value descriptors, defining the data layout: the data described by the first DataDescriptor
+    /// of the list is at the start, followed by the data described by the second and so on.
     ///
     /// # Parameters
-    /// - `struct_fields`: The list of data descriptors forming the struct fields. Contains a list of value descriptors, defining the data layout: the data described by the first DataDescriptor of the list is at the start, followed by the data described by the second and so on.
+    /// - `struct_fields`: The list of data descriptors forming the struct fields.
     ///
     /// Calls the openDAQ C function `daqDataDescriptorBuilder_setStructFields()`.
     pub fn set_struct_fields(&self, struct_fields: &[DataDescriptor]) -> Result<()> {
@@ -1874,9 +2000,10 @@ impl DataDescriptorBuilder {
     }
 
     /// Sets the value range of the data in a signal's packets defining the lowest and highest expected values.
+    /// The range is not enforced by openDAQ.
     ///
     /// # Parameters
-    /// - `range`: The value range the signal's data. The range is not enforced by openDAQ.
+    /// - `range`: The value range the signal's data.
     ///
     /// Calls the openDAQ C function `daqDataDescriptorBuilder_setValueRange()`.
     pub fn set_value_range(&self, range: &Range) -> Result<()> {
@@ -1902,9 +2029,10 @@ impl DataDescriptor {
     }
 
     /// Gets the list of the descriptor's dimension's.
+    /// The number of dimensions defines the rank of the signal's data (eg. Vector, Matrix).
     ///
     /// # Returns
-    /// - `dimensions`: The list of dimensions. The number of dimensions defines the rank of the signal's data (eg. Vector, Matrix).
+    /// - `dimensions`: The list of dimensions.
     ///
     /// Calls the openDAQ C function `daqDataDescriptor_getDimensions()`.
     pub fn dimensions(&self) -> Result<Vec<Dimension>> {
@@ -1915,9 +2043,10 @@ impl DataDescriptor {
     }
 
     /// Gets any extra metadata defined by the data descriptor.
+    /// All objects in the metadata dictionary must be key value pairs of \<String, String\>.
     ///
     /// # Returns
-    /// - `metadata`: Additional metadata of the descriptor as a dictionary. All objects in the metadata dictionary must be key value pairs of \<String, String\>.
+    /// - `metadata`: Additional metadata of the descriptor as a dictionary.
     ///
     /// Calls the openDAQ C function `daqDataDescriptor_getMetadata()`.
     pub fn metadata(&self) -> Result<std::collections::HashMap<String, String>> {
@@ -1928,9 +2057,10 @@ impl DataDescriptor {
     }
 
     /// Gets a descriptive name of the signal value.
+    /// When, for example, describing the amplitude values of spectrum data, the name would be `Amplitude`.
     ///
     /// # Returns
-    /// - `name`: The name of the signal value. When, for example, describing the amplitude values of spectrum data, the name would be `Amplitude`.
+    /// - `name`: The name of the signal value.
     ///
     /// Calls the openDAQ C function `daqDataDescriptor_getName()`.
     pub fn name(&self) -> Result<String> {
@@ -1941,9 +2071,14 @@ impl DataDescriptor {
     }
 
     /// Gets the absolute origin of a signal value component.
+    /// An origin can be an arbitrary string that determines the starting point of the signal data.
+    /// All explicit or implicit values are multiplied by the resolution and added to the origin to obtain
+    /// absolute data instead of relative.
+    ///
+    /// Most commonly a time reference is used, in which case it should be formatted according to the ISO 8601 standard.
     ///
     /// # Returns
-    /// - `origin`: The absolute origin. An origin can be an arbitrary string that determines the starting point of the signal data. All explicit or implicit values are multiplied by the resolution and added to the origin to obtain absolute data instead of relative. Most commonly a time reference is used, in which case it should be formatted according to the ISO 8601 standard.
+    /// - `origin`: The absolute origin.
     ///
     /// Calls the openDAQ C function `daqDataDescriptor_getOrigin()`.
     pub fn origin(&self) -> Result<String> {
@@ -1962,9 +2097,12 @@ impl DataDescriptor {
     }
 
     /// Gets the actual sample size in buffer of one sample in bytes.
+    /// The actual size of one sample is calculated on constructor of the data descriptor object.
+    /// Actual sample size is the sample size that is used in buffer. If the data descriptor includes
+    /// implicitly generated samples, the actual sample size is less than sample size.
     ///
     /// # Returns
-    /// - `sample_size`: The actual size of one sample in buffer in bytes. The actual size of one sample is calculated on constructor of the data descriptor object. Actual sample size is the sample size that is used in buffer. If the data descriptor includes implicitly generated samples, the actual sample size is less than sample size.
+    /// - `sample_size`: The actual size of one sample in buffer in bytes.
     ///
     /// Calls the openDAQ C function `daqDataDescriptor_getRawSampleSize()`.
     pub fn raw_sample_size(&self) -> Result<usize> {
@@ -1975,9 +2113,10 @@ impl DataDescriptor {
     }
 
     /// Gets the Reference Domain Info.
+    /// If set, gives additional information about the reference domain.
     ///
     /// # Returns
-    /// - `reference_domain_info`: The Reference Domain Info. If set, gives additional information about the reference domain.
+    /// - `reference_domain_info`: The Reference Domain Info.
     ///
     /// Calls the openDAQ C function `daqDataDescriptor_getReferenceDomainInfo()`.
     pub fn reference_domain_info(&self) -> Result<Option<ReferenceDomainInfo>> {
@@ -1988,9 +2127,11 @@ impl DataDescriptor {
     }
 
     /// Gets the value Data rule.
+    /// If explicit, the values will be contained in the packet buffer. Otherwise they are calculated
+    /// using the offset packet parameter as the input into the rule.
     ///
     /// # Returns
-    /// - `rule`: The value Data rule. If explicit, the values will be contained in the packet buffer. Otherwise they are calculated using the offset packet parameter as the input into the rule.
+    /// - `rule`: The value Data rule.
     ///
     /// Calls the openDAQ C function `daqDataDescriptor_getRule()`.
     pub fn rule(&self) -> Result<Option<DataRule>> {
@@ -2001,9 +2142,10 @@ impl DataDescriptor {
     }
 
     /// Gets the size of one sample in bytes.
+    /// The size of one sample is calculated on constructor of the data descriptor object.
     ///
     /// # Returns
-    /// - `sample_size`: The size of one sample in bytes. The size of one sample is calculated on constructor of the data descriptor object.
+    /// - `sample_size`: The size of one sample in bytes.
     ///
     /// Calls the openDAQ C function `daqDataDescriptor_getSampleSize()`.
     pub fn sample_size(&self) -> Result<usize> {
@@ -2027,9 +2169,11 @@ impl DataDescriptor {
     }
 
     /// Gets the fields of the struct, forming a recursive value descriptor definition.
+    /// Contains a list of value descriptors, defining the data layout: the data described by the first DataDescriptor
+    /// of the list is at the start, followed by the data described by the second and so on.
     ///
     /// # Returns
-    /// - `struct_fields`: The list of data descriptors forming the struct fields. Contains a list of value descriptors, defining the data layout: the data described by the first DataDescriptor of the list is at the start, followed by the data described by the second and so on.
+    /// - `struct_fields`: The list of data descriptors forming the struct fields.
     ///
     /// Calls the openDAQ C function `daqDataDescriptor_getStructFields()`.
     pub fn struct_fields(&self) -> Result<Vec<DataDescriptor>> {
@@ -2039,7 +2183,8 @@ impl DataDescriptor {
         Ok(unsafe { crate::marshal::take_list::<DataDescriptor>(__struct_fields as *mut _, "daqDataDescriptor_getStructFields") }?)
     }
 
-    /// Gets the Resolution which scales the explicit or implicit value to the physical unit defined in `unit`. It is defined as domain (usually time) between two consecutive ticks.
+    /// Gets the Resolution which scales the explicit or implicit value to the physical unit defined in `unit`.
+    /// It is defined as domain (usually time) between two consecutive ticks.
     ///
     /// # Returns
     /// - `tick_resolution`: The Resolution.
@@ -2066,9 +2211,10 @@ impl DataDescriptor {
     }
 
     /// Gets the value range of the data in a signal's packets defining the lowest and highest expected values.
+    /// The range is not enforced by openDAQ.
     ///
     /// # Returns
-    /// - `range`: The value range the signal's data. The range is not enforced by openDAQ.
+    /// - `range`: The value range the signal's data.
     ///
     /// Calls the openDAQ C function `daqDataDescriptor_getValueRange()`.
     pub fn value_range(&self) -> Result<Option<Range>> {
@@ -2081,7 +2227,8 @@ impl DataDescriptor {
 }
 
 impl DataPacket {
-    /// Creates a Data packet with a given descriptor, sample count, memory size of each sample, and an optional packet offset.
+    /// Creates a Data packet with a given descriptor, sample count, memory size of each sample,
+    /// and an optional packet offset.
     ///
     /// # Parameters
     /// - `descriptor`: The descriptor of the signal sending the data.
@@ -2097,7 +2244,8 @@ impl DataPacket {
         Ok(unsafe { crate::marshal::require_object::<DataPacket>(__obj as *mut _, "daqDataPacket_createDataPacket") }?)
     }
 
-    /// Creates a Data packet with a given descriptor, sample count, memory size of each sample, and an optional implicit value.
+    /// Creates a Data packet with a given descriptor, sample count, memory size of each sample,
+    /// and an optional implicit value.
     ///
     /// # Parameters
     /// - `domain_packet`: The Data packet carrying domain data.
@@ -2154,9 +2302,17 @@ impl DataPacket {
     }
 
     /// Gets the data packet last value.
+    /// If a value is assigned, it can be cast based on the signal description to IFloat if the type is Float32 or Float64,
+    /// to IInteger if the type is Int8 through Int64 or UInt8 through UInt64, to IComplexNumber if the type is ComplexFloat32 or ComplexFloat64,
+    /// to IRange if the type is RangeInt64, to IString if the type is String, to IStruct if the type is Struct, and to IList of the forementioned types if there is exactly
+    /// one dimension.
+    ///
+    /// For String type signals in binary data packets, the string data must be encoded as UTF-8 strings. The string length is
+    /// determined by the sample size, and the string does not need to be null-terminated. The method extracts the string value
+    /// from the packet data and returns it as an IString object.
     ///
     /// # Parameters
-    /// - `type_manager`: Optional ITypeManager value can be provided to enable getLastValue for IStruct. If a value is assigned, it can be cast based on the signal description to IFloat if the type is Float32 or Float64, to IInteger if the type is Int8 through Int64 or UInt8 through UInt64, to IComplexNumber if the type is ComplexFloat32 or ComplexFloat64, to IRange if the type is RangeInt64, to IString if the type is String, to IStruct if the type is Struct, and to IList of the forementioned types if there is exactly one dimension. For String type signals in binary data packets, the string data must be encoded as UTF-8 strings. The string length is determined by the sample size, and the string does not need to be null-terminated. The method extracts the string value from the packet data and returns it as an IString object.
+    /// - `type_manager`: Optional ITypeManager value can be provided to enable getLastValue for IStruct.
     ///
     /// # Returns
     /// - `value`: The IBaseObject value can be a nullptr if there is no value, or if the data type is not supported by the function.
@@ -2170,9 +2326,17 @@ impl DataPacket {
     }
 
     /// Gets the data packet last value.
+    /// If a value is assigned, it can be cast based on the signal description to IFloat if the type is Float32 or Float64,
+    /// to IInteger if the type is Int8 through Int64 or UInt8 through UInt64, to IComplexNumber if the type is ComplexFloat32 or ComplexFloat64,
+    /// to IRange if the type is RangeInt64, to IString if the type is String, to IStruct if the type is Struct, and to IList of the forementioned types if there is exactly
+    /// one dimension.
+    ///
+    /// For String type signals in binary data packets, the string data must be encoded as UTF-8 strings. The string length is
+    /// determined by the sample size, and the string does not need to be null-terminated. The method extracts the string value
+    /// from the packet data and returns it as an IString object.
     ///
     /// # Parameters
-    /// - `type_manager`: Optional ITypeManager value can be provided to enable getLastValue for IStruct. If a value is assigned, it can be cast based on the signal description to IFloat if the type is Float32 or Float64, to IInteger if the type is Int8 through Int64 or UInt8 through UInt64, to IComplexNumber if the type is ComplexFloat32 or ComplexFloat64, to IRange if the type is RangeInt64, to IString if the type is String, to IStruct if the type is Struct, and to IList of the forementioned types if there is exactly one dimension. For String type signals in binary data packets, the string data must be encoded as UTF-8 strings. The string length is determined by the sample size, and the string does not need to be null-terminated. The method extracts the string value from the packet data and returns it as an IString object.
+    /// - `type_manager`: Optional ITypeManager value can be provided to enable getLastValue for IStruct.
     ///
     /// # Returns
     /// - `value`: The IBaseObject value can be a nullptr if there is no value, or if the data type is not supported by the function.
@@ -2185,7 +2349,11 @@ impl DataPacket {
         Ok(unsafe { crate::value::take_value(__value, "daqDataPacket_getLastValue") }?)
     }
 
-    /// Gets current packet offset. This offset is later applied to the data rule used by a signal to calculate actual data value. This value is usually a time or other domain value. Packet offset is particularly useful when one wants to transfer a gap in otherwise equidistant samples. If we have a linear data rule, defined by equation f(x) = k*x + n, then the data value will be calculated by the equation g(x) = offset + f(x).
+    /// Gets current packet offset. This offset is later applied to the data rule used by a signal to calculate
+    /// actual data value. This value is usually a time or other domain value. Packet offset is particularly useful when
+    /// one wants to transfer a gap in otherwise equidistant samples.
+    /// If we have a linear data rule, defined by equation f(x) = k*x + n, then the data value will be calculated
+    /// by the equation g(x) = offset + f(x).
     ///
     /// # Returns
     /// - `offset`: The packet offset
@@ -2199,9 +2367,10 @@ impl DataPacket {
     }
 
     /// Gets the unique packet id.
+    /// The packet id is automatically created on packet construction.
     ///
     /// # Returns
-    /// - `packet_id`: The packet unique id. The packet id is automatically created on packet construction.
+    /// - `packet_id`: The packet unique id.
     ///
     /// Calls the openDAQ C function `daqDataPacket_getPacketId()`.
     pub fn packet_id(&self) -> Result<i64> {
@@ -2212,9 +2381,10 @@ impl DataPacket {
     }
 
     /// Gets size of raw data buffer in bytes.
+    /// Raw data size is 0 if signal's data rule is implicit.
     ///
     /// # Returns
-    /// - `data_size`: the size of raw data buffer in bytes. Raw data size is 0 if signal's data rule is implicit.
+    /// - `data_size`: the size of raw data buffer in bytes.
     ///
     /// Calls the openDAQ C function `daqDataPacket_getRawDataSize()`.
     pub fn raw_data_size(&self) -> Result<usize> {
@@ -2238,10 +2408,18 @@ impl DataPacket {
     }
 
     /// Gets the data packet value at the specified index.
+    /// If a value is assigned, it can be cast based on the signal description to IFloat if the type is Float32 or Float64,
+    /// to IInteger if the type is Int8 through Int64 or UInt8 through UInt64, to IComplexNumber if the type is ComplexFloat32 or
+    /// ComplexFloat64, to IRange if the type is RangeInt64, to IString if the type is String, to IStruct if the type is Struct, and to IList of the forementioned types if
+    /// there is exactly one dimension.
+    ///
+    /// For String type signals in binary data packets, the string data must be encoded as UTF-8 strings. The string length is
+    /// determined by the sample size, and the string does not need to be null-terminated. The method extracts the string value
+    /// from the packet data and returns it as an IString object.
     ///
     /// # Parameters
     /// - `index`: Index of the sample to obtain.
-    /// - `type_manager`: Optional ITypeManager value can be provided to enable getLastValue for IStruct. If a value is assigned, it can be cast based on the signal description to IFloat if the type is Float32 or Float64, to IInteger if the type is Int8 through Int64 or UInt8 through UInt64, to IComplexNumber if the type is ComplexFloat32 or ComplexFloat64, to IRange if the type is RangeInt64, to IString if the type is String, to IStruct if the type is Struct, and to IList of the forementioned types if there is exactly one dimension. For String type signals in binary data packets, the string data must be encoded as UTF-8 strings. The string length is determined by the sample size, and the string does not need to be null-terminated. The method extracts the string value from the packet data and returns it as an IString object.
+    /// - `type_manager`: Optional ITypeManager value can be provided to enable getLastValue for IStruct.
     ///
     /// # Returns
     /// - `value`: The IBaseObject value can be a nullptr if there is no value, or if the data type is not supported by the function.
@@ -2255,10 +2433,18 @@ impl DataPacket {
     }
 
     /// Gets the data packet value at the specified index.
+    /// If a value is assigned, it can be cast based on the signal description to IFloat if the type is Float32 or Float64,
+    /// to IInteger if the type is Int8 through Int64 or UInt8 through UInt64, to IComplexNumber if the type is ComplexFloat32 or
+    /// ComplexFloat64, to IRange if the type is RangeInt64, to IString if the type is String, to IStruct if the type is Struct, and to IList of the forementioned types if
+    /// there is exactly one dimension.
+    ///
+    /// For String type signals in binary data packets, the string data must be encoded as UTF-8 strings. The string length is
+    /// determined by the sample size, and the string does not need to be null-terminated. The method extracts the string value
+    /// from the packet data and returns it as an IString object.
     ///
     /// # Parameters
     /// - `index`: Index of the sample to obtain.
-    /// - `type_manager`: Optional ITypeManager value can be provided to enable getLastValue for IStruct. If a value is assigned, it can be cast based on the signal description to IFloat if the type is Float32 or Float64, to IInteger if the type is Int8 through Int64 or UInt8 through UInt64, to IComplexNumber if the type is ComplexFloat32 or ComplexFloat64, to IRange if the type is RangeInt64, to IString if the type is String, to IStruct if the type is Struct, and to IList of the forementioned types if there is exactly one dimension. For String type signals in binary data packets, the string data must be encoded as UTF-8 strings. The string length is determined by the sample size, and the string does not need to be null-terminated. The method extracts the string value from the packet data and returns it as an IString object.
+    /// - `type_manager`: Optional ITypeManager value can be provided to enable getLastValue for IStruct.
     ///
     /// # Returns
     /// - `value`: The IBaseObject value can be a nullptr if there is no value, or if the data type is not supported by the function.
@@ -2312,7 +2498,8 @@ impl DataRuleBuilder {
         Ok(unsafe { crate::marshal::require_object::<DataRuleBuilder>(__obj as *mut _, "daqDataRuleBuilder_createDataRuleBuilder") }?)
     }
 
-    /// Data rule copy factory that creates a configurable Data rule builder object from a possibly non-configurable Data rule.
+    /// Data rule copy factory that creates a configurable Data rule builder object from a
+    /// possibly non-configurable Data rule.
     ///
     /// # Parameters
     /// - `rule_to_copy`: The rule of which configuration should be copied.
@@ -2438,10 +2625,12 @@ impl DataRule {
     }
 
     /// Creates a DataRule with an Explicit rule type configuration two optional parameters.
+    /// Most often used for domain signals to specify estimates on how close together/far apart two
+    /// subsequent samples might be.
     ///
     /// # Parameters
     /// - `min_expected_delta`: The lowest expected distance between two samples.
-    /// - `max_expected_delta`: The highest expected distance between two samples. Most often used for domain signals to specify estimates on how close together/far apart two subsequent samples might be.
+    /// - `max_expected_delta`: The highest expected distance between two samples.
     ///
     /// Calls the openDAQ C function `daqDataRule_createExplicitDomainDataRule()`.
     pub fn explicit_domain(min_expected_delta: impl Into<Value>, max_expected_delta: impl Into<Value>) -> Result<DataRule> {
@@ -2455,9 +2644,12 @@ impl DataRule {
 
     /// Creates a DataRule with a Linear rule type configuration.
     ///
+    /// The scale and offset are stored within the `parameters` member of the Rule object
+    /// with the scale being at the first position of the list, and the offset at the second.
+    ///
     /// # Parameters
     /// - `delta`: Coefficient by which the input data is to be multiplied.
-    /// - `start`: Constant that is added to the \<em\>scale * value\</em\> multiplication result. The scale and offset are stored within the `parameters` member of the Rule object with the scale being at the first position of the list, and the offset at the second.
+    /// - `start`: Constant that is added to the \<em\>scale * value\</em\> multiplication result.
     ///
     /// Calls the openDAQ C function `daqDataRule_createLinearDataRule()`.
     pub fn linear(delta: impl Into<Value>, start: impl Into<Value>) -> Result<DataRule> {
@@ -2574,9 +2766,10 @@ impl DimensionBuilder {
     }
 
     /// Sets the name of the dimension.
+    /// The name that best describes the dimension, in example "Frequency" for spectrum data.
     ///
     /// # Parameters
-    /// - `name`: The name of the dimension. The name that best describes the dimension, in example "Frequency" for spectrum data.
+    /// - `name`: The name of the dimension.
     ///
     /// Calls the openDAQ C function `daqDimensionBuilder_setName()`.
     pub fn set_name(&self, name: &str) -> Result<()> {
@@ -2587,12 +2780,14 @@ impl DimensionBuilder {
     }
 
     /// Sets the rule that defines the labels and size of the dimension.
+    /// The rule takes as input the index of data value in a sample and produces a label associated
+    /// with that index.
     ///
     /// # Parameters
     /// - `rule`: The dimension rule.
     ///
     /// # Errors
-    /// - `OPENDAQ_ERR_FROZEN`: if the dimension object is frozen. The rule takes as input the index of data value in a sample and produces a label associated with that index.
+    /// - `OPENDAQ_ERR_FROZEN`: if the dimension object is frozen.
     ///
     /// Calls the openDAQ C function `daqDimensionBuilder_setRule()`.
     pub fn set_rule(&self, rule: &DimensionRule) -> Result<()> {
@@ -2717,9 +2912,13 @@ impl DimensionRuleBuilder {
     }
 
     /// Sets the type of the dimension rule. Rule parameters must be configured to match the requirements of the rule type.
+    /// The required rule parameters are as follows:
+    /// - Linear: `delta`, `start`, and `size` number parameters. Calculated as: \<em\>index * delta + start\</em\> for `size` number of elements.
+    /// - Logarithmic: `delta`, `start`, `base`, and `size` number parameters. Calculated as: \<em\>base ^ (index * delta + start)\</em\> for `size` number of elements.
+    /// - List: `list` parameter. The list contains all dimension labels.
     ///
     /// # Parameters
-    /// - `type`: The type of the dimension rule. The required rule parameters are as follows: - Linear: `delta`, `start`, and `size` number parameters. Calculated as: \<em\>index * delta + start\</em\> for `size` number of elements. - Logarithmic: `delta`, `start`, `base`, and `size` number parameters. Calculated as: \<em\>base ^ (index * delta + start)\</em\> for `size` number of elements. - List: `list` parameter. The list contains all dimension labels.
+    /// - `type`: The type of the dimension rule.
     ///
     /// Calls the openDAQ C function `daqDimensionRuleBuilder_setType()`.
     pub fn set_type(&self, type_: DimensionRuleType) -> Result<()> {
@@ -2761,10 +2960,13 @@ impl DimensionRule {
 
     /// Creates a Rule with a Linear rule type configuration.
     ///
+    /// The scale and offset are stored within the `parameters` member of the Rule object
+    /// with the scale being at the first position of the list, and the offset at the second.
+    ///
     /// # Parameters
     /// - `delta`: Coefficient by which the input data is to be multiplied.
     /// - `start`: Constant that is added to the \<em\>scale * value\</em\> multiplication result.
-    /// - `size`: The size of the dimension described by the rule The scale and offset are stored within the `parameters` member of the Rule object with the scale being at the first position of the list, and the offset at the second.
+    /// - `size`: The size of the dimension described by the rule
     ///
     /// Calls the openDAQ C function `daqDimensionRule_createLinearDimensionRule()`.
     pub fn linear(delta: impl Into<Value>, start: impl Into<Value>, size: usize) -> Result<DimensionRule> {
@@ -2778,8 +2980,10 @@ impl DimensionRule {
 
     /// Creates a Rule with a List rule type configuration.
     ///
+    /// The list is stored within the `parameters` member of the Rule object.
+    ///
     /// # Parameters
-    /// - `list`: The list of dimension labels. The list is stored within the `parameters` member of the Rule object.
+    /// - `list`: The list of dimension labels.
     ///
     /// Calls the openDAQ C function `daqDimensionRule_createListDimensionRule()`.
     pub fn list(list: impl Into<Value>) -> Result<DimensionRule> {
@@ -2868,9 +3072,11 @@ impl Dimension {
     }
 
     /// Gets a list of labels that defines the dimension.
+    /// The list is obtained from the dimension rule parameters by parsing and evaluating the parameters
+    /// in conjunction with the rule type.
     ///
     /// # Returns
-    /// - `labels`: The list of labels. The list is obtained from the dimension rule parameters by parsing and evaluating the parameters in conjunction with the rule type.
+    /// - `labels`: The list of labels.
     ///
     /// Calls the openDAQ C function `daqDimension_getLabels()`.
     pub fn labels(&self) -> Result<Vec<Value>> {
@@ -2881,9 +3087,10 @@ impl Dimension {
     }
 
     /// Gets the name of the dimension.
+    /// The name that best describes the dimension, in example "Frequency" for spectrum data.
     ///
     /// # Returns
-    /// - `name`: The name of the dimension. The name that best describes the dimension, in example "Frequency" for spectrum data.
+    /// - `name`: The name of the dimension.
     ///
     /// Calls the openDAQ C function `daqDimension_getName()`.
     pub fn name(&self) -> Result<String> {
@@ -2894,9 +3101,11 @@ impl Dimension {
     }
 
     /// Gets the rule that defines the labels and size of the dimension.
+    /// The rule takes as input the index of data value in a sample and produces a label associated
+    /// with that index.
     ///
     /// # Returns
-    /// - `rule`: The dimension rule. The rule takes as input the index of data value in a sample and produces a label associated with that index.
+    /// - `rule`: The dimension rule.
     ///
     /// Calls the openDAQ C function `daqDimension_getRule()`.
     pub fn rule(&self) -> Result<Option<DimensionRule>> {
@@ -2907,9 +3116,11 @@ impl Dimension {
     }
 
     /// Gets the size of the dimension.
+    /// The size is obtained from the dimension rule parameters - either from the `size` parameter, or the
+    /// count of elements in the `list` parameter.
     ///
     /// # Returns
-    /// - `size`: The size of the dimension. The size is obtained from the dimension rule parameters - either from the `size` parameter, or the count of elements in the `list` parameter.
+    /// - `size`: The size of the dimension.
     ///
     /// Calls the openDAQ C function `daqDimension_getSize()`.
     pub fn size(&self) -> Result<usize> {
@@ -2936,9 +3147,11 @@ impl Dimension {
 
 impl InputPortPrivate {
     /// Connects the signal to the input port, forming a Connection.
+    /// On connect, an event packet is enqueued in the connection. This method schedules the
+    /// `onPacketReceived` notification instead of invoking it on the same thread.
     ///
     /// # Parameters
-    /// - `signal`: The signal to be connected to the input port. On connect, an event packet is enqueued in the connection. This method schedules the `onPacketReceived` notification instead of invoking it on the same thread.
+    /// - `signal`: The signal to be connected to the input port.
     ///
     /// Calls the openDAQ C function `daqInputPortPrivate_connectSignalSchedulerNotification()`.
     pub fn connect_signal_scheduler_notification(&self, signal: &Signal) -> Result<()> {
@@ -3036,7 +3249,8 @@ impl ReferenceDomainInfoBuilder {
         Ok(unsafe { crate::marshal::require_object::<ReferenceDomainInfoBuilder>(__obj as *mut _, "daqReferenceDomainInfoBuilder_createReferenceDomainInfoBuilder") }?)
     }
 
-    /// Reference Domain Info copy factory that creates a Reference Domain Info builder object from a different Reference Domain Info, copying its parameters.
+    /// Reference Domain Info copy factory that creates a Reference Domain Info builder object from a
+    /// different Reference Domain Info, copying its parameters.
     ///
     /// # Parameters
     /// - `reference_domain_info_to_copy`: The Reference Domain Info of which configuration should be copied.
@@ -3050,9 +3264,15 @@ impl ReferenceDomainInfoBuilder {
     }
 
     /// Gets the Reference Domain ID.
+    /// If set, gives the common identifier of one domain group.
+    /// Signals with the same Reference Domain ID share a common synchronization source
+    /// (all the signals in a group either come from the same device
+    /// or are synchronized using a protocol, such as PTP, NTP, IRIG, etc.).
+    /// Those signals can always be read together, implying that a Multi Reader
+    /// can be used to read the signals if their sampling rates are compatible.
     ///
     /// # Returns
-    /// - `reference_domain_id`: The Reference Domain ID. If set, gives the common identifier of one domain group. Signals with the same Reference Domain ID share a common synchronization source (all the signals in a group either come from the same device or are synchronized using a protocol, such as PTP, NTP, IRIG, etc.). Those signals can always be read together, implying that a Multi Reader can be used to read the signals if their sampling rates are compatible.
+    /// - `reference_domain_id`: The Reference Domain ID.
     ///
     /// Calls the openDAQ C function `daqReferenceDomainInfoBuilder_getReferenceDomainId()`.
     pub fn reference_domain_id(&self) -> Result<String> {
@@ -3063,9 +3283,17 @@ impl ReferenceDomainInfoBuilder {
     }
 
     /// Gets the Reference Domain Offset.
+    /// If set, denotes the offset in ticks that must be added to the domain values of the signal
+    /// for them to be equal to that of the sync source. The sync source will always have an offset of 0.
+    /// This offset is changed only if the sync source changes and should be kept at 0 otherwise,
+    /// allowing clients to differentiate between data loss and resync events.
+    /// Any device can choose to always keep the offset at 0, representing changes in the offset in
+    /// the domain packet values instead. This implementation prevents clients from differentiating
+    /// between errors (data loss) and resync events. Additionally, if the offset is not configured,
+    /// clients have no way of detecting a resync event in the case of asynchronous signals.
     ///
     /// # Returns
-    /// - `reference_domain_offset`: The Reference Domain Offset. If set, denotes the offset in ticks that must be added to the domain values of the signal for them to be equal to that of the sync source. The sync source will always have an offset of 0. This offset is changed only if the sync source changes and should be kept at 0 otherwise, allowing clients to differentiate between data loss and resync events. Any device can choose to always keep the offset at 0, representing changes in the offset in the domain packet values instead. This implementation prevents clients from differentiating between errors (data loss) and resync events. Additionally, if the offset is not configured, clients have no way of detecting a resync event in the case of asynchronous signals.
+    /// - `reference_domain_offset`: The Reference Domain Offset.
     ///
     /// Calls the openDAQ C function `daqReferenceDomainInfoBuilder_getReferenceDomainOffset()`.
     pub fn reference_domain_offset(&self) -> Result<Option<i64>> {
@@ -3076,9 +3304,15 @@ impl ReferenceDomainInfoBuilder {
     }
 
     /// Gets the value that indicates the Reference Time Source.
+    /// If not set to Unknown, the domain quantity is “time”, and the timestamps are absolute according
+    /// to the chosen time standard. The possible values are Gps, Tai, and Utc.
+    /// This field is used to determine if two signals with different Domain IDs can be read
+    /// together. Signals that have configured a Reference Time Source are trusted to have absolute
+    /// time stamps that correlate to the chosen time standard (eg. two separate PTP networks,
+    /// both driven through GPS can be read together, as their absolute time is the same).
     ///
     /// # Returns
-    /// - `reference_time_protocol`: The value that indicates the Reference Time Source. If not set to Unknown, the domain quantity is “time”, and the timestamps are absolute according to the chosen time standard. The possible values are Gps, Tai, and Utc. This field is used to determine if two signals with different Domain IDs can be read together. Signals that have configured a Reference Time Source are trusted to have absolute time stamps that correlate to the chosen time standard (eg. two separate PTP networks, both driven through GPS can be read together, as their absolute time is the same).
+    /// - `reference_time_protocol`: The value that indicates the Reference Time Source.
     ///
     /// Calls the openDAQ C function `daqReferenceDomainInfoBuilder_getReferenceTimeProtocol()`.
     pub fn reference_time_protocol(&self) -> Result<TimeProtocol> {
@@ -3089,9 +3323,10 @@ impl ReferenceDomainInfoBuilder {
     }
 
     /// Gets the value that indicates if offset is used.
+    /// If False, a device will contain time jumps due to resync in the domain signal data.
     ///
     /// # Returns
-    /// - `uses_offset`: The value that indicates if offset is used. If False, a device will contain time jumps due to resync in the domain signal data.
+    /// - `uses_offset`: The value that indicates if offset is used.
     ///
     /// Calls the openDAQ C function `daqReferenceDomainInfoBuilder_getUsesOffset()`.
     pub fn uses_offset(&self) -> Result<UsesOffset> {
@@ -3102,9 +3337,15 @@ impl ReferenceDomainInfoBuilder {
     }
 
     /// Sets the Reference Domain ID.
+    /// If set, gives the common identifier of one domain group.
+    /// Signals with the same Reference Domain ID share a common synchronization source
+    /// (all the signals in a group either come from the same device
+    /// or are synchronized using a protocol, such as PTP, NTP, IRIG, etc.).
+    /// Those signals can always be read together, implying that a Multi Reader
+    /// can be used to read the signals if their sampling rates are compatible.
     ///
     /// # Parameters
-    /// - `reference_domain_id`: The Reference Domain ID. If set, gives the common identifier of one domain group. Signals with the same Reference Domain ID share a common synchronization source (all the signals in a group either come from the same device or are synchronized using a protocol, such as PTP, NTP, IRIG, etc.). Those signals can always be read together, implying that a Multi Reader can be used to read the signals if their sampling rates are compatible.
+    /// - `reference_domain_id`: The Reference Domain ID.
     ///
     /// Calls the openDAQ C function `daqReferenceDomainInfoBuilder_setReferenceDomainId()`.
     pub fn set_reference_domain_id(&self, reference_domain_id: &str) -> Result<()> {
@@ -3115,9 +3356,17 @@ impl ReferenceDomainInfoBuilder {
     }
 
     /// Sets the Reference Domain Offset.
+    /// If set, denotes the offset in ticks that must be added to the domain values of the signal
+    /// for them to be equal to that of the sync source. The sync source will always have an offset of 0.
+    /// This offset is changed only if the sync source changes and should be kept at 0 otherwise,
+    /// allowing clients to differentiate between data loss and resync events.
+    /// Any device can choose to always keep the offset at 0, representing changes in the offset in
+    /// the domain packet values instead. This implementation prevents clients from differentiating
+    /// between errors (data loss) and resync events. Additionally, if the offset is not configured,
+    /// clients have no way of detecting a resync event in the case of asynchronous signals.
     ///
     /// # Parameters
-    /// - `reference_domain_offset`: The Reference Domain Offset. If set, denotes the offset in ticks that must be added to the domain values of the signal for them to be equal to that of the sync source. The sync source will always have an offset of 0. This offset is changed only if the sync source changes and should be kept at 0 otherwise, allowing clients to differentiate between data loss and resync events. Any device can choose to always keep the offset at 0, representing changes in the offset in the domain packet values instead. This implementation prevents clients from differentiating between errors (data loss) and resync events. Additionally, if the offset is not configured, clients have no way of detecting a resync event in the case of asynchronous signals.
+    /// - `reference_domain_offset`: The Reference Domain Offset.
     ///
     /// Calls the openDAQ C function `daqReferenceDomainInfoBuilder_setReferenceDomainOffset()`.
     pub fn set_reference_domain_offset(&self, reference_domain_offset: i64) -> Result<()> {
@@ -3128,9 +3377,15 @@ impl ReferenceDomainInfoBuilder {
     }
 
     /// Sets the value that indicates the Reference Time Source.
+    /// If not set to Unknown, the domain quantity is “time”, and the timestamps are absolute according
+    /// to the chosen time standard. The possible values are Gps, Tai, and Utc.
+    /// This field is used to determine if two signals with different Domain IDs can be read
+    /// together. Signals that have configured a Reference Time Source are trusted to have absolute
+    /// time stamps that correlate to the chosen time standard (eg. two separate PTP networks,
+    /// both driven through GPS can be read together, as their absolute time is the same).
     ///
     /// # Parameters
-    /// - `reference_time_protocol`: The value that indicates the Reference Time Source. If not set to Unknown, the domain quantity is “time”, and the timestamps are absolute according to the chosen time standard. The possible values are Gps, Tai, and Utc. This field is used to determine if two signals with different Domain IDs can be read together. Signals that have configured a Reference Time Source are trusted to have absolute time stamps that correlate to the chosen time standard (eg. two separate PTP networks, both driven through GPS can be read together, as their absolute time is the same).
+    /// - `reference_time_protocol`: The value that indicates the Reference Time Source.
     ///
     /// Calls the openDAQ C function `daqReferenceDomainInfoBuilder_setReferenceTimeProtocol()`.
     pub fn set_reference_time_protocol(&self, reference_time_protocol: TimeProtocol) -> Result<()> {
@@ -3140,9 +3395,10 @@ impl ReferenceDomainInfoBuilder {
     }
 
     /// Sets the value that indicates if offset is used.
+    /// If False, a device will contain time jumps due to resync in the domain signal data.
     ///
     /// # Returns
-    /// - `uses_offset`: The value that indicates if offset is used. If False, a device will contain time jumps due to resync in the domain signal data.
+    /// - `uses_offset`: The value that indicates if offset is used.
     ///
     /// Calls the openDAQ C function `daqReferenceDomainInfoBuilder_setUsesOffset()`.
     pub fn set_uses_offset(&self, uses_offset: UsesOffset) -> Result<()> {
@@ -3219,7 +3475,8 @@ impl ScalingBuilder {
         Ok(unsafe { crate::marshal::require_object::<ScalingBuilder>(__obj as *mut _, "daqScalingBuilder_createScalingBuilder") }?)
     }
 
-    /// Scaling builder copy factory that creates a configurable Scaling object from a non-configurable one.
+    /// Scaling builder copy factory that creates a configurable Scaling object from a
+    /// non-configurable one.
     ///
     /// # Parameters
     /// - `scaling_to_copy`: The scaling of which configuration should be copied.
@@ -3258,7 +3515,8 @@ impl ScalingBuilder {
         Ok(crate::marshal::enum_out(ScaledSampleType::from_raw(__type_), "daqScalingBuilder_getOutputDataType")?)
     }
 
-    /// Gets the list of parameters that are used to calculate the scaling in conjunction with the input data.
+    /// Gets the list of parameters that are used to calculate the scaling in conjunction with the
+    /// input data.
     ///
     /// # Returns
     /// - `parameters`: The list of parameters. All elements are Number types.
@@ -3271,7 +3529,8 @@ impl ScalingBuilder {
         Ok(unsafe { crate::marshal::take_dict::<String, Value>(__parameters as *mut _, "daqScalingBuilder_getParameters") }?)
     }
 
-    /// Gets the type of the scaling that determines how the scaling parameters should be interpreted and how the scaling should be calculated.
+    /// Gets the type of the scaling that determines how the scaling parameters should be interpreted
+    /// and how the scaling should be calculated.
     ///
     /// # Returns
     /// - `type`: The type of the scaling.
@@ -3295,9 +3554,11 @@ impl ScalingBuilder {
     }
 
     /// Sets the scaling's input data type.
+    /// The input data type corresponds to the raw data passed through the signal path in
+    /// data packets.
     ///
     /// # Parameters
-    /// - `type`: The input data type. The input data type corresponds to the raw data passed through the signal path in data packets.
+    /// - `type`: The input data type.
     ///
     /// Calls the openDAQ C function `daqScalingBuilder_setInputDataType()`.
     pub fn set_input_data_type(&self, type_: SampleType) -> Result<()> {
@@ -3307,9 +3568,12 @@ impl ScalingBuilder {
     }
 
     /// Sets the scaling's output data type.
+    /// The output data type corresponds to the type specified in the value descriptor of
+    /// a signal, and is the type in which said signal's data should be read in after having
+    /// the scaling applied to it.
     ///
     /// # Parameters
-    /// - `type`: The output data type The output data type corresponds to the type specified in the value descriptor of a signal, and is the type in which said signal's data should be read in after having the scaling applied to it.
+    /// - `type`: The output data type
     ///
     /// Calls the openDAQ C function `daqScalingBuilder_setOutputDataType()`.
     pub fn set_output_data_type(&self, type_: ScaledSampleType) -> Result<()> {
@@ -3318,7 +3582,8 @@ impl ScalingBuilder {
         Ok(())
     }
 
-    /// Gets the list of parameters that are used to calculate the scaling in conjunction with the input data.
+    /// Gets the list of parameters that are used to calculate the scaling in conjunction with the
+    /// input data.
     ///
     /// # Parameters
     /// - `parameters`: The list of parameters. All elements are Number types.
@@ -3334,7 +3599,8 @@ impl ScalingBuilder {
         Ok(())
     }
 
-    /// Sets the type of the scaling that determines how the scaling parameters should be interpreted and how the scaling should be calculated.
+    /// Sets the type of the scaling that determines how the scaling parameters should be interpreted
+    /// and how the scaling should be calculated.
     ///
     /// # Parameters
     /// - `type`: The type of the scaling.
@@ -3349,7 +3615,8 @@ impl ScalingBuilder {
 }
 
 impl Scaling {
-    /// Creates a Scaling with a Linear scaling type configuration. The returned Scaling object is already frozen.
+    /// Creates a Scaling with a Linear scaling type configuration.
+    /// The returned Scaling object is already frozen.
     ///
     /// # Parameters
     /// - `scale`: Coefficient by which the input data is to be multiplied.
@@ -3398,9 +3665,11 @@ impl Scaling {
     }
 
     /// Gets the scaling's input data type.
+    /// The input data type corresponds to the raw values passed through the signal path in
+    /// data packets.
     ///
     /// # Returns
-    /// - `type`: The input data type The input data type corresponds to the raw values passed through the signal path in data packets.
+    /// - `type`: The input data type
     ///
     /// Calls the openDAQ C function `daqScaling_getInputSampleType()`.
     pub fn input_sample_type(&self) -> Result<SampleType> {
@@ -3411,9 +3680,12 @@ impl Scaling {
     }
 
     /// Gets the scaling's output data type.
+    /// The output data type corresponds to the sample type specified in the value descriptor of
+    /// a signal, and is the type in which said signal's data should be read in after having
+    /// the scaling applied to it.
     ///
     /// # Returns
-    /// - `type`: The output data type The output data type corresponds to the sample type specified in the value descriptor of a signal, and is the type in which said signal's data should be read in after having the scaling applied to it.
+    /// - `type`: The output data type
     ///
     /// Calls the openDAQ C function `daqScaling_getOutputSampleType()`.
     pub fn output_sample_type(&self) -> Result<ScaledSampleType> {
@@ -3436,7 +3708,8 @@ impl Scaling {
         Ok(unsafe { crate::marshal::take_dict::<String, Value>(__parameters as *mut _, "daqScaling_getParameters") }?)
     }
 
-    /// Gets the type of the scaling that determines how the scaling parameters should be interpreted and how the scaling should be calculated.
+    /// Gets the type of the scaling that determines how the scaling parameters should be interpreted
+    /// and how the scaling should be calculated.
     ///
     /// # Returns
     /// - `type`: The type of the scaling.
@@ -3524,9 +3797,11 @@ impl SignalConfig {
     }
 
     /// Sends a packet through all connections of the signal. Ownership of the packet is transfered.
+    /// After calling the method, the packet should not be touched again. The ownership of the packet
+    /// is taken by underlying connections and it could be destroyed before the function returns.
     ///
     /// # Parameters
-    /// - `packet`: The packet to be sent. After calling the method, the packet should not be touched again. The ownership of the packet is taken by underlying connections and it could be destroyed before the function returns.
+    /// - `packet`: The packet to be sent.
     ///
     /// Calls the openDAQ C function `daqSignalConfig_sendPacketAndStealRef()`.
     pub fn send_packet_and_steal_ref(&self, packet: &Packet) -> Result<()> {
@@ -3536,9 +3811,10 @@ impl SignalConfig {
     }
 
     /// Sends multiple packets through all connections of the signal.
+    /// Sending multiple packets creates a single notification to input port.
     ///
     /// # Parameters
-    /// - `packets`: The packets to be sent. Sending multiple packets creates a single notification to input port.
+    /// - `packets`: The packets to be sent.
     ///
     /// Calls the openDAQ C function `daqSignalConfig_sendPackets()`.
     pub fn send_packets(&self, packets: &[Packet]) -> Result<()> {
@@ -3549,9 +3825,11 @@ impl SignalConfig {
     }
 
     /// Sends multiple packets through all connections of the signal. Ownership of the packets is transfered.
+    /// After calling the method, the packets should not be touched again. The ownership of the packets
+    /// is taken by underlying connections and they could be destroyed before the function returns.
     ///
     /// # Parameters
-    /// - `packets`: The packets to be sent. After calling the method, the packets should not be touched again. The ownership of the packets is taken by underlying connections and they could be destroyed before the function returns.
+    /// - `packets`: The packets to be sent.
     ///
     /// Calls the openDAQ C function `daqSignalConfig_sendPacketsAndStealRef()`.
     pub fn send_packets_and_steal_ref(&self, packets: &[Packet]) -> Result<()> {
@@ -3562,9 +3840,12 @@ impl SignalConfig {
     }
 
     /// Sets the data descriptor.
+    /// Setting the data descriptor triggers a Descriptor changed event packet to be sent to
+    /// all connections of the signal. If the signal is a domain signal of another, that signal
+    /// also sends a Descriptor changed event to all its connections.
     ///
     /// # Parameters
-    /// - `descriptor`: The data descriptor. Setting the data descriptor triggers a Descriptor changed event packet to be sent to all connections of the signal. If the signal is a domain signal of another, that signal also sends a Descriptor changed event to all its connections.
+    /// - `descriptor`: The data descriptor.
     ///
     /// Calls the openDAQ C function `daqSignalConfig_setDescriptor()`.
     pub fn set_descriptor(&self, descriptor: &DataDescriptor) -> Result<()> {
@@ -3574,9 +3855,11 @@ impl SignalConfig {
     }
 
     /// Sets the domain signal reference.
+    /// Setting a new domain signal triggers a Descriptor changed event packet to be sent to
+    /// all connections of the signal.
     ///
     /// # Parameters
-    /// - `signal`: The domain signal. Setting a new domain signal triggers a Descriptor changed event packet to be sent to all connections of the signal.
+    /// - `signal`: The domain signal.
     ///
     /// Calls the openDAQ C function `daqSignalConfig_setDomainSignal()`.
     pub fn set_domain_signal(&self, signal: &Signal) -> Result<()> {
@@ -3586,9 +3869,11 @@ impl SignalConfig {
     }
 
     /// Sets the last value of the signal.
+    /// This method is used to manually set the last value of the signal. Useful when automatic calculation of
+    /// last value is disabled, usually due to performance reasons.
     ///
     /// # Parameters
-    /// - `last_value`: The lastValue. This method is used to manually set the last value of the signal. Useful when automatic calculation of last value is disabled, usually due to performance reasons.
+    /// - `last_value`: The lastValue.
     ///
     /// Calls the openDAQ C function `daqSignalConfig_setLastValue()`.
     pub fn set_last_value(&self, last_value: impl Into<Value>) -> Result<()> {
@@ -3614,7 +3899,8 @@ impl SignalConfig {
 }
 
 impl SignalEvents {
-    /// Notifies the signal that it is no longer being used as a domain signal by the signal passed as the function argument.
+    /// Notifies the signal that it is no longer being used as a domain signal by the signal passed as
+    /// the function argument.
     ///
     /// # Parameters
     /// - `signal`: The callee signal on which the domain signal reference has been removed.
@@ -3626,7 +3912,8 @@ impl SignalEvents {
         Ok(())
     }
 
-    /// Notifies the signal that it is being used as a domain signal by the signal passed as the function argument.
+    /// Notifies the signal that it is being used as a domain signal by the signal passed as the function
+    /// argument.
     ///
     /// # Parameters
     /// - `signal`: The callee signal on which the domain signal reference has been set.
@@ -3639,9 +3926,11 @@ impl SignalEvents {
     }
 
     /// Notifies the signal that it has been connected to an input port forming a new connection.
+    /// The data descriptor of the signal is enqueued on the connection, triggering the `onPacketReceived`
+    /// callback on the same thread.
     ///
     /// # Parameters
-    /// - `connection`: The formed connection. The data descriptor of the signal is enqueued on the connection, triggering the `onPacketReceived` callback on the same thread.
+    /// - `connection`: The formed connection.
     ///
     /// Calls the openDAQ C function `daqSignalEvents_listenerConnected()`.
     pub fn listener_connected(&self, connection: &Connection) -> Result<()> {
@@ -3651,9 +3940,11 @@ impl SignalEvents {
     }
 
     /// Notifies the signal that it has been connected to an input port forming a new connection.
+    /// The data descriptor of the signal is enqueued on the connection, scheduling the `onPacketReceived`
+    /// callback.
     ///
     /// # Parameters
-    /// - `connection`: The formed connection. The data descriptor of the signal is enqueued on the connection, scheduling the `onPacketReceived` callback.
+    /// - `connection`: The formed connection.
     ///
     /// Calls the openDAQ C function `daqSignalEvents_listenerConnectedScheduled()`.
     pub fn listener_connected_scheduled(&self, connection: &Connection) -> Result<()> {

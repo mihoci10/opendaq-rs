@@ -11,6 +11,7 @@ use crate::generated::*;
 use std::ffi::c_char;
 
 /// IBlockReaderStatus inherits from IReaderStatus to expand information returned read function
+///
 /// Wrapper over the openDAQ `daqBlockReaderStatus` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -54,7 +55,9 @@ impl crate::value::FromDaqOwned for BlockReaderStatus {
     }
 }
 
-/// As with Data packets, Event packets travel along the signal paths. They are used to notify recipients of any relevant changes to the signal sending the packet.
+/// As with Data packets, Event packets travel along the signal paths. They are used to
+/// notify recipients of any relevant changes to the signal sending the packet.
+///
 /// Wrapper over the openDAQ `daqEventPacket` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -98,14 +101,19 @@ impl crate::value::FromDaqOwned for EventPacket {
     }
 }
 
-/// Signals accepted by input ports can be connected, forming a connection between the input port and signal, through which Packets can be sent.
+/// Signals accepted by input ports can be connected, forming a connection between the input port
+/// and signal, through which Packets can be sent.
+///
 /// Any openDAQ object which wishes to receive signal data must create an input port and connect it to said
 /// signals. Such objects are for example function blocks, and readers.
+///
 /// An input port can filter out incompatible signals by returning false when such a signal is passed as argument
 /// to `acceptsSignal`, and also rejects the signals when they are passed as argument to `connect`.
+///
 /// Depending on the configuration, an input port might not require a signal to be connected, returning false
 /// when `requiresSignal` is called. Such input ports are usually a part of function blocks that do not require
 /// a given signal to perform calculations.
+///
 /// Wrapper over the openDAQ `daqInputPort` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -149,7 +157,9 @@ impl crate::value::FromDaqOwned for InputPort {
     }
 }
 
-/// The configuration component of input ports. Provides access to Input port owners to internal components of the input port.
+/// The configuration component of input ports. Provides access to Input port owners
+/// to internal components of the input port.
+///
 /// Wrapper over the openDAQ `daqInputPortConfig` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -194,8 +204,10 @@ impl crate::value::FromDaqOwned for InputPortConfig {
 }
 
 /// Notifications object passed to the input port on construction by its owner (listener).
+///
 /// Input ports invoke the notification functions within the Input port notifications object when corresponding
 /// events occur. The listener can then react on those events.
+///
 /// Wrapper over the openDAQ `daqInputPortNotifications` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -240,6 +252,7 @@ impl crate::value::FromDaqOwned for InputPortNotifications {
 }
 
 /// IMultiReaderStatus inherits from IReaderStatus to expand information returned read function
+///
 /// Wrapper over the openDAQ `daqMultiReaderStatus` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -283,7 +296,9 @@ impl crate::value::FromDaqOwned for MultiReaderStatus {
     }
 }
 
-/// Base packet type. Data, Value, and Event packets are all also packets. Provides the packet's unique ID that is unique to a given device, as well as the packet type.
+/// Base packet type. Data, Value, and Event packets are all also packets. Provides
+/// the packet's unique ID that is unique to a given device, as well as the packet type.
+///
 /// Wrapper over the openDAQ `daqPacket` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -328,6 +343,7 @@ impl crate::value::FromDaqOwned for Packet {
 }
 
 /// An interface providing access to a new reader in order to reuse the invalidated reader's settings and configuration.
+///
 /// Wrapper over the openDAQ `daqReaderConfig` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -372,10 +388,12 @@ impl crate::value::FromDaqOwned for ReaderConfig {
 }
 
 /// Represents the status of the reading process returned by the reader::read function.
+///
 /// The `IReaderStatus` class provides information about the outcome of the reading operation,
 /// including the validity of the reader and the potential encounter of event packets during processing.
 /// Objects of this class are typically returned as a result of the `read` function of the Readers,
 /// allowing the client code to assess and respond to the status of the reading process.
+///
 /// Wrapper over the openDAQ `daqReaderStatus` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -420,6 +438,7 @@ impl crate::value::FromDaqOwned for ReaderStatus {
 }
 
 /// ITailReaderStatus inherits from IReaderStatus to expand information returned read function
+///
 /// Wrapper over the openDAQ `daqTailReaderStatus` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -473,7 +492,9 @@ impl BlockReaderStatus {
         Ok(unsafe { crate::marshal::require_object::<BlockReaderStatus>(__obj as *mut _, "daqBlockReaderStatus_createBlockReaderStatus") }?)
     }
 
-    /// Returns the number of samples that were read. Sometimes, during the process of reading, an event packet may occur that stops the reading of remaining samples. Developers can use this function to determine how many samples were actually read.
+    /// Returns the number of samples that were read.
+    /// Sometimes, during the process of reading, an event packet may occur that stops the reading of remaining samples.
+    /// Developers can use this function to determine how many samples were actually read.
     ///
     /// # Returns
     /// - `samples_count`: the amount of samples that were read.
@@ -490,10 +511,12 @@ impl BlockReaderStatus {
 
 impl EventPacket {
     /// Creates a DataDescriptorChanged Event packet.
+    /// The ID of the packet is "DATA_DESCRIPTOR_CHANGED". Its parameters dictionary contains the keys "DataDescriptor"
+    /// and "DomainDataDescriptor", carrying their respective Signal descriptor objects as values.
     ///
     /// # Parameters
     /// - `data_descriptor`: The data descriptor of the value signal.
-    /// - `domain_data_descriptor`: The data descriptor of the domain signal that carries domain data of the value signal. The ID of the packet is "DATA_DESCRIPTOR_CHANGED". Its parameters dictionary contains the keys "DataDescriptor" and "DomainDataDescriptor", carrying their respective Signal descriptor objects as values.
+    /// - `domain_data_descriptor`: The data descriptor of the domain signal that carries domain data of the value signal.
     ///
     /// Calls the openDAQ C function `daqEventPacket_createDataDescriptorChangedEventPacket()`.
     pub fn data_descriptor_changed(data_descriptor: &DataDescriptor, domain_data_descriptor: &DataDescriptor) -> Result<EventPacket> {
@@ -520,9 +543,11 @@ impl EventPacket {
     }
 
     /// Creates a ImplicitDomainGapDetected Event packet.
+    /// The ID of the packet is "IMPLICIT_DOMAIN_GAP_DETECTED". Its parameters dictionary contains the key "Diff", which holds
+    /// the size of the gap. The size can be negative, in which case it is an overlap of samples.
     ///
     /// # Parameters
-    /// - `diff`: The size of the gap in ticks or value The ID of the packet is "IMPLICIT_DOMAIN_GAP_DETECTED". Its parameters dictionary contains the key "Diff", which holds the size of the gap. The size can be negative, in which case it is an overlap of samples.
+    /// - `diff`: The size of the gap in ticks or value
     ///
     /// Calls the openDAQ C function `daqEventPacket_createImplicitDomainGapDetectedEventPacket()`.
     pub fn implicit_domain_gap_detected(diff: impl Into<Value>) -> Result<EventPacket> {
@@ -546,7 +571,8 @@ impl EventPacket {
         Ok(unsafe { crate::marshal::take_string(__id) })
     }
 
-    /// Dictionary containing parameters as \<String, BaseObject\> pairs relevant to the event signalized by the Event packet.
+    /// Dictionary containing parameters as \<String, BaseObject\> pairs relevant to the event
+    /// signalized by the Event packet.
     ///
     /// # Returns
     /// - `parameters`: The event parameters dictionary.
@@ -627,6 +653,7 @@ impl InputPortConfig {
     }
 
     /// Gets called when a packet was enqueued in a connection.
+    ///
     /// The notification is called on the same thread that enqueued the packet.
     ///
     /// Calls the openDAQ C function `daqInputPortConfig_notifyPacketEnqueuedOnThisThread()`.
@@ -637,6 +664,7 @@ impl InputPortConfig {
     }
 
     /// Gets called when a packet was enqueued in a connection.
+    ///
     /// The notification is scheduled.
     ///
     /// Calls the openDAQ C function `daqInputPortConfig_notifyPacketEnqueuedWithScheduler()`.
@@ -675,9 +703,11 @@ impl InputPortConfig {
     }
 
     /// Sets requires signal flag of the input port.
+    /// If an input port requires a signal, then the input port must have a signal connected otherwise
+    /// the owner of the input port (function block) should report an error.
     ///
     /// # Parameters
-    /// - `requires_signal`: True if the input port requires a signal to be connected; false otherwise. If an input port requires a signal, then the input port must have a signal connected otherwise the owner of the input port (function block) should report an error.
+    /// - `requires_signal`: True if the input port requires a signal to be connected; false otherwise.
     ///
     /// Calls the openDAQ C function `daqInputPortConfig_setRequiresSignal()`.
     pub fn set_requires_signal(&self, requires_signal: bool) -> Result<()> {
@@ -689,7 +719,8 @@ impl InputPortConfig {
 }
 
 impl InputPortNotifications {
-    /// Called when the Input port method `acceptsSignal` is called. Should return true if the signal is accepted; false otherwise.
+    /// Called when the Input port method `acceptsSignal` is called. Should return true if the signal is
+    /// accepted; false otherwise.
     ///
     /// # Parameters
     /// - `port`: The input port on which the method was called.
@@ -782,13 +813,14 @@ impl InputPort {
     }
 
     /// Connects the signal to the input port, forming a Connection.
+    /// The signal is notified of the connection formed between it and the input port.
     ///
     /// # Parameters
     /// - `signal`: The signal to be connected to the input port.
     ///
     /// # Errors
     /// - `OPENDAQ_ERR_SIGNAL_NOT_ACCEPTED`: if the signal is not accepted.
-    /// - `OPENDAQ_ERR_NOTASSIGNED`: if the accepted signal criteria is not defined by the input port. The signal is notified of the connection formed between it and the input port.
+    /// - `OPENDAQ_ERR_NOTASSIGNED`: if the accepted signal criteria is not defined by the input port.
     ///
     /// Calls the openDAQ C function `daqInputPort_connect()`.
     pub fn connect(&self, signal: &Signal) -> Result<()> {
@@ -953,7 +985,8 @@ impl Packet {
 }
 
 impl ReaderConfig {
-    /// Gets the transform function that will be called with the read domain-data and currently valid Signal-Descriptor giving the user the chance add a custom post-processing step.
+    /// Gets the transform function that will be called with the read domain-data and currently valid Signal-Descriptor
+    /// giving the user the chance add a custom post-processing step.
     ///
     /// # Returns
     /// - `transform`: The function performing the post-processing or `nullptr` if not assigned.
@@ -1000,7 +1033,8 @@ impl ReaderConfig {
         Ok(crate::marshal::enum_out(ReadTimeoutType::from_raw(__timeout_type), "daqReaderConfig_getReadTimeoutType")?)
     }
 
-    /// Gets the transform function that will be called with the read value-data and currently valid Signal-Descriptor giving the user the chance add a custom post-processing step.
+    /// Gets the transform function that will be called with the read value-data and currently valid Signal-Descriptor
+    /// giving the user the chance add a custom post-processing step.
     ///
     /// # Returns
     /// - `transform`: The function performing the post-processing or `nullptr` if not assigned.
@@ -1013,7 +1047,8 @@ impl ReaderConfig {
         Ok(unsafe { crate::marshal::take_object::<FunctionObject>(__transform as *mut _) })
     }
 
-    /// Marks the current reader as invalid preventing any additional operations to be performed on the reader except reusing its info and configuration in a new reader.
+    /// Marks the current reader as invalid preventing any additional operations to be performed on the reader
+    /// except reusing its info and configuration in a new reader.
     ///
     /// Calls the openDAQ C function `daqReaderConfig_markAsInvalid()`.
     pub fn mark_as_invalid(&self) -> Result<()> {
@@ -1060,7 +1095,8 @@ impl ReaderStatus {
         Ok(unsafe { crate::value::take_number(__offset, "daqReaderStatus_getOffset") }?)
     }
 
-    /// Retrieves the current reading status, indicating whether the reading process is in an "Ok" state, has encountered an Event, has failed, or is in an Unknown state.
+    /// Retrieves the current reading status, indicating whether the reading process is in an "Ok" state,
+    /// has encountered an Event, has failed, or is in an Unknown state.
     ///
     /// # Returns
     /// - `status`: a ReadStatus enum variable where the current reading status will be stored.

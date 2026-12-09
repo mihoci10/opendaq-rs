@@ -16,26 +16,23 @@
 // columns line up exactly, one average every BLOCK_SIZE channel samples.
 
 use std::collections::HashMap;
-use std::time::Duration;
 
-use opendaq::{Channel, Instance, MultiReader, StreamReader, TickConverter};
+use opendaq::{Instance, MultiReader, StreamReader, TickConverter};
 
 const SAMPLE_RATE: f64 = 100.0; // Hz, device-wide
 const BLOCK_SIZE: i64 = 10; // channel samples per average
 const WINDOW: usize = 30; // channel samples to display
-const CHUNK: usize = 5; // samples per read
 
-/// Render nanoseconds since the Unix epoch as a readable UTC time-of-day,
-/// e.g. "21:05:28.400000".
+/// Nanoseconds since the Unix epoch as a UTC time of day, e.g. "21:05:28.400000".
 fn time_of_day(unix_nanos: i128) -> String {
-    let nanos = unix_nanos.rem_euclid(86_400 * 1_000_000_000);
-    let seconds = nanos / 1_000_000_000;
-    let micros = (nanos % 1_000_000_000) / 1_000;
+    let micros = unix_nanos.div_euclid(1_000);
+    let seconds = micros.div_euclid(1_000_000).rem_euclid(86_400);
     format!(
-        "{:02}:{:02}:{:02}.{micros:06}",
+        "{:02}:{:02}:{:02}.{:06}",
         seconds / 3600,
         seconds / 60 % 60,
-        seconds % 60
+        seconds % 60,
+        micros.rem_euclid(1_000_000)
     )
 }
 
@@ -46,18 +43,11 @@ fn main() -> opendaq::Result<()> {
         .expect("reference device");
     device.set_property_value("GlobalSampleRate", SAMPLE_RATE)?;
 
-    let ch0 = instance
-        .find_component("Dev/RefDev0/IO/AI/RefCh0")?
-        .expect("reference channel 0")
-        .cast::<Channel>()?;
-    let ch1 = instance
-        .find_component("Dev/RefDev0/IO/AI/RefCh1")?
-        .expect("reference channel 1")
-        .cast::<Channel>()?;
-    ch0.set_property_value("Frequency", 5.0)?;
-    ch1.set_property_value("Frequency", 10.0)?;
-    let ch0_signal = ch0.signals()?[0].clone();
-    let ch1_signal = ch1.signals()?[0].clone();
+    let channels = device.channels()?;
+    channels[0].set_property_value("Frequency", 5.0)?;
+    channels[1].set_property_value("Frequency", 10.0)?;
+    let ch0_signal = channels[0].signals()?[0].clone();
+    let ch1_signal = channels[1].signals()?[0].clone();
 
     // Statistics block averaging channel 0 in blocks of BLOCK_SIZE samples.
     // DomainSignalType = 1 (Explicit) makes its output domain an explicit list
@@ -73,51 +63,36 @@ fn main() -> opendaq::Result<()> {
     let multi_reader = MultiReader::<f64, i64>::new(&[ch0_signal, ch1_signal])?;
     let stream_reader = StreamReader::<f64, i64>::new(&avg_signal)?;
 
-    // Let both streams warm up so their queues overlap in time.
-    std::thread::sleep(Duration::from_secs(1));
-
-    // Fill the display window with many small reads rather than one big one,
-    // interleaving the two readers so they advance together.  Channel samples
-    // are collected until the window is full; averages go into a tick->value
-    // table and keep being read until they have caught up to the end of the
-    // window -- an average only appears once its whole block of channel
-    // samples has arrived.
-    let mut rows: Vec<(i64, f64, f64)> = Vec::new(); // (tick, v0, v1) per channel sample
-    let mut avg_by_tick: HashMap<i64, f64> = HashMap::new();
-    let mut newest_avg_tick: i64 = -1;
-    for _ in 0..200 {
-        let window_full = rows.len() >= WINDOW;
-        if window_full && newest_avg_tick >= rows[WINDOW - 1].0 {
+    // Read the window of channel samples, then the averages up to its end: an
+    // average only arrives once its whole block of channel samples has.
+    let (values, domain) = multi_reader.read_with_domain(WINDOW, 2000)?;
+    let ticks = &domain[0];
+    let last_tick = *ticks.last().expect("channel samples");
+    let mut averages = HashMap::new();
+    for _ in 0..50 {
+        let (block_averages, average_ticks) = stream_reader.read_with_domain(100, 100)?;
+        averages.extend(average_ticks.into_iter().zip(block_averages));
+        if averages.keys().any(|&tick| tick >= last_tick) {
             break;
-        }
-        if !window_full {
-            let (values, domain) = multi_reader.read_with_domain(CHUNK, 1000)?;
-            for i in 0..domain[0].len() {
-                rows.push((domain[0][i], values[0][i], values[1][i]));
-            }
-        }
-        let (averages, ticks) = stream_reader.read_with_domain(CHUNK, 1000)?;
-        for (average, tick) in averages.iter().zip(&ticks) {
-            avg_by_tick.insert(*tick, *average);
-            newest_avg_tick = newest_avg_tick.max(*tick);
         }
     }
 
-    // The multi-reader only knows its common domain once it has read, so build
-    // the tick->time converter now.
+    // The multi reader knows its common domain once it has read.
     let channel_time = TickConverter::from_multi_reader(&multi_reader)?;
     println!(
-        "{:<14}{:>14}{:>14}{:>16}",
-        "time", "channel 0", "channel 1", "avg(channel 0)"
+        "{:<20}{:>14}{:>14}{:>16}",
+        "time (UTC)", "channel 0", "channel 1", "avg(channel 0)"
     );
-    for &(tick, v0, v1) in rows.iter().take(WINDOW) {
-        let average = avg_by_tick
-            .get(&tick)
-            .map(|a| format!("{a:.4}"))
+    for (row, tick) in ticks.iter().enumerate() {
+        let average = averages
+            .get(tick)
+            .map(|average| format!("{average:.4}"))
             .unwrap_or_default();
         println!(
-            "{:<14}{v0:>14.4}{v1:>14.4}{average:>16}",
-            time_of_day(channel_time.tick_to_unix_nanos(tick))
+            "{:<20}{:>14.4}{:>14.4}{average:>16}",
+            time_of_day(channel_time.tick_to_unix_nanos(*tick)),
+            values[0][row],
+            values[1][row]
         );
     }
     Ok(())

@@ -10,7 +10,9 @@ use crate::value::{Complex, Ratio, Value};
 use crate::generated::*;
 use std::ffi::c_char;
 
-/// Represents an openDAQ mirrored client device. Allows accessing streaming data sources associated with the device.
+/// Represents an openDAQ mirrored client device.
+/// Allows accessing streaming data sources associated with the device.
+///
 /// Wrapper over the openDAQ `daqMirroredDevice` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -54,7 +56,9 @@ impl crate::value::FromDaqOwned for MirroredDevice {
     }
 }
 
-/// Represents configuration interface for mirrored device. Allows attaching and removing streaming data sources associated with the device.
+/// Represents configuration interface for mirrored device.
+/// Allows attaching and removing streaming data sources associated with the device.
+///
 /// Wrapper over the openDAQ `daqMirroredDeviceConfig` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -99,10 +103,12 @@ impl crate::value::FromDaqOwned for MirroredDeviceConfig {
 }
 
 /// Represents the configuration interface for mirrored input ports.
+///
 /// Allows listing available streaming sources and selecting the active source for a mirrored input port.
 /// Only sources that support client-to-device streaming are allowed. The active sources sends client signal
 /// (and the associated domain signal) data to the device, which is then consumed by the connection formed
 /// by the input port origin and the mirrored signal connected to it.
+///
 /// Wrapper over the openDAQ `daqMirroredInputPortConfig` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -147,6 +153,7 @@ impl crate::value::FromDaqOwned for MirroredInputPortConfig {
 }
 
 /// Represents configuration interface for mirrored signals. Allows selecting streaming data sources per signal.
+///
 /// Wrapper over the openDAQ `daqMirroredSignalConfig` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -190,7 +197,9 @@ impl crate::value::FromDaqOwned for MirroredSignalConfig {
     }
 }
 
-/// Internal functions used by openDAQ core. This interface should never be used in client SDK or module code.
+/// Internal functions used by openDAQ core. This interface should never be used in
+/// client SDK or module code.
+///
 /// Wrapper over the openDAQ `daqMirroredSignalPrivate` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -234,7 +243,10 @@ impl crate::value::FromDaqOwned for MirroredSignalPrivate {
     }
 }
 
-/// Provides information on what streaming type can be created by a given module. Can be used to obtain the default configuration used when either adding/creating a new device, or establishing a new streaming connection.
+/// Provides information on what streaming type can be created by a given module. Can be used
+/// to obtain the default configuration used when either adding/creating a new device, or establishing
+/// a new streaming connection.
+///
 /// Wrapper over the openDAQ `daqStreamingType` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -484,30 +496,44 @@ impl MirroredSignalConfig {
         Ok(unsafe { crate::marshal::take_string(__streaming_connection_string) })
     }
 
-    /// Gets the Event that is triggered whenever the acknowledgment for signal subscription completion is received from the streaming server.
+    /// Gets the Event that is triggered whenever the acknowledgment for signal subscription
+    /// completion is received from the streaming server.
+    /// A handler can be added to the event containing a callback function which is invoked whenever
+    /// the event is triggered. The callback function requires two parameters - a MirroredSignalConfig
+    /// object, as well as a "Subscription event args" object.
+    /// The callback will be invoked with the MirroredSignalConfig object as the first argument,
+    /// the second argument holds an event args object that contains the connection string of streaming
+    /// and the event type (Subscribed).
     ///
     /// # Returns
-    /// - `event`: The Event representing the acknowledgment of signal subscription completion. A handler can be added to the event containing a callback function which is invoked whenever the event is triggered. The callback function requires two parameters - a MirroredSignalConfig object, as well as a "Subscription event args" object. The callback will be invoked with the MirroredSignalConfig object as the first argument, the second argument holds an event args object that contains the connection string of streaming and the event type (Subscribed).
+    /// - `event`: The Event representing the acknowledgment of signal subscription completion.
     ///
     /// Calls the openDAQ C function `daqMirroredSignalConfig_getOnSubscribeComplete()`.
-    pub fn on_subscribe_complete(&self) -> Result<Option<Event>> {
+    pub fn on_subscribe_complete(&self) -> Result<crate::TypedEvent<MirroredSignalConfig, SubscriptionEventArgs>> {
         let mut __event: *mut sys::daqEvent = std::ptr::null_mut();
         let __code = unsafe { (crate::sys::api().daqMirroredSignalConfig_getOnSubscribeComplete)(self.as_raw() as *mut _, &mut __event) };
         check(__code, "daqMirroredSignalConfig_getOnSubscribeComplete")?;
-        Ok(unsafe { crate::marshal::take_object::<Event>(__event as *mut _) })
+        Ok(crate::TypedEvent::new(unsafe { crate::marshal::require_object::<Event>(__event as *mut _, "daqMirroredSignalConfig_getOnSubscribeComplete") }?))
     }
 
-    /// Gets the Event that is triggered whenever the acknowledgment for signal unsubscription completion is received from the streaming server.
+    /// Gets the Event that is triggered whenever the acknowledgment for signal unsubscription
+    /// completion is received from the streaming server.
+    /// A handler can be added to the event containing a callback function which is invoked whenever
+    /// the event is triggered. The callback function requires two parameters - a MirroredSignalConfig
+    /// object, as well as a "Subscription event args" object.
+    /// The callback will be invoked with the MirroredSignalConfig object as the first argument,
+    /// the second argument holds an event args object that contains the connection string of streaming
+    /// and the event type (Unsubscribed).
     ///
     /// # Returns
-    /// - `event`: The Event representing the acknowledgment of signal unsubscription completion. A handler can be added to the event containing a callback function which is invoked whenever the event is triggered. The callback function requires two parameters - a MirroredSignalConfig object, as well as a "Subscription event args" object. The callback will be invoked with the MirroredSignalConfig object as the first argument, the second argument holds an event args object that contains the connection string of streaming and the event type (Unsubscribed).
+    /// - `event`: The Event representing the acknowledgment of signal unsubscription completion.
     ///
     /// Calls the openDAQ C function `daqMirroredSignalConfig_getOnUnsubscribeComplete()`.
-    pub fn on_unsubscribe_complete(&self) -> Result<Option<Event>> {
+    pub fn on_unsubscribe_complete(&self) -> Result<crate::TypedEvent<MirroredSignalConfig, SubscriptionEventArgs>> {
         let mut __event: *mut sys::daqEvent = std::ptr::null_mut();
         let __code = unsafe { (crate::sys::api().daqMirroredSignalConfig_getOnUnsubscribeComplete)(self.as_raw() as *mut _, &mut __event) };
         check(__code, "daqMirroredSignalConfig_getOnUnsubscribeComplete")?;
-        Ok(unsafe { crate::marshal::take_object::<Event>(__event as *mut _) })
+        Ok(crate::TypedEvent::new(unsafe { crate::marshal::require_object::<Event>(__event as *mut _, "daqMirroredSignalConfig_getOnUnsubscribeComplete") }?))
     }
 
     /// Gets the global ID of the signal as it appears on the remote device.
@@ -623,7 +649,8 @@ impl MirroredSignalPrivate {
         Ok(())
     }
 
-    /// Handles event packet e.g. packet with changes of the signals descriptors or signal properties
+    /// Handles event packet e.g. packet with changes of the signals descriptors or
+    /// signal properties
     ///
     /// # Parameters
     /// - `event_packet`: The event packet to be handled.

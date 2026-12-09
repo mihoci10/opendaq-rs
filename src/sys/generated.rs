@@ -20,6 +20,11 @@ pub type daqSizeT = usize;
 pub type daqEnumType = u32;
 pub type daqBaseObject = c_void;
 
+/// The openDAQ version whose headers these bindings were generated from.  The
+/// loader refuses libraries of another major.minor version, whose C functions
+/// can differ in signature.
+pub const OPENDAQ_VERSION: (u32, u32, u32) = (3, 40, 4);
+
 // --- Callback typedefs ---
 pub type daqFuncCall = unsafe extern "C" fn(params: *mut daqBaseObject, result: *mut *mut daqBaseObject) -> daqErrCode;
 pub type daqProcCall = unsafe extern "C" fn(params: *mut daqBaseObject) -> daqErrCode;
@@ -1198,11 +1203,13 @@ pub const OPENDAQ_ERR_NO_TYPE_MANAGER: u32 = 0x80000044;
 pub const OPENDAQ_ERR_NO_DATA: u32 = 0x80000050;
 pub const OPENDAQ_ERR_INVALID_ARGUMENT: u32 = 0x80000051;
 pub const OPENDAQ_ERR_DEVICE_LOCKED: u32 = 0x80000052;
+pub const OPENDAQ_ERR_RESERVED_TYPE_NAME: u32 = 0x80000053;
 pub const OPENDAQ_ERR_NOINTERFACE: u32 = 0x80004002;
 pub const OPENDAQ_ERR_CONNECTION_LOST: u32 = 0x80010001;
 pub const OPENDAQ_ERR_CONNECTION_LIMIT_REACHED: u32 = 0x80010002;
 pub const OPENDAQ_ERR_SERVER_VERSION_TOO_LOW: u32 = 0x80010003;
 pub const OPENDAQ_ERR_CONTROL_CLIENT_REJECTED: u32 = 0x80010004;
+pub const OPENDAQ_ERR_CYCLIC_REFERENCE: u32 = 0x80010005;
 pub const OPENDAQ_ERR_MODULE_MANAGER_UNKNOWN: u32 = 0x80030000;
 pub const OPENDAQ_ERR_MODULE_LOAD_FAILED: u32 = 0x80030001;
 pub const OPENDAQ_ERR_MODULE_NO_ENTRY_POINT: u32 = 0x80030002;
@@ -1283,11 +1290,13 @@ pub fn error_code_name(code: u32) -> Option<&'static str> {
         0x80000050 => Some("OPENDAQ_ERR_NO_DATA"),
         0x80000051 => Some("OPENDAQ_ERR_INVALID_ARGUMENT"),
         0x80000052 => Some("OPENDAQ_ERR_DEVICE_LOCKED"),
+        0x80000053 => Some("OPENDAQ_ERR_RESERVED_TYPE_NAME"),
         0x80004002 => Some("OPENDAQ_ERR_NOINTERFACE"),
         0x80010001 => Some("OPENDAQ_ERR_CONNECTION_LOST"),
         0x80010002 => Some("OPENDAQ_ERR_CONNECTION_LIMIT_REACHED"),
         0x80010003 => Some("OPENDAQ_ERR_SERVER_VERSION_TOO_LOW"),
         0x80010004 => Some("OPENDAQ_ERR_CONTROL_CLIENT_REJECTED"),
+        0x80010005 => Some("OPENDAQ_ERR_CYCLIC_REFERENCE"),
         0x80030000 => Some("OPENDAQ_ERR_MODULE_MANAGER_UNKNOWN"),
         0x80030001 => Some("OPENDAQ_ERR_MODULE_LOAD_FAILED"),
         0x80030002 => Some("OPENDAQ_ERR_MODULE_NO_ENTRY_POINT"),
@@ -1465,7 +1474,7 @@ pub struct Api {
     pub daqComponentPrivate_lockAllAttributes: unsafe extern "C" fn(self_: *mut daqComponentPrivate) -> daqErrCode,
     pub daqComponentPrivate_lockAttributes: unsafe extern "C" fn(self_: *mut daqComponentPrivate, attributes: *mut daqList) -> daqErrCode,
     pub daqComponentPrivate_setComponentConfig: unsafe extern "C" fn(self_: *mut daqComponentPrivate, config: *mut daqPropertyObject) -> daqErrCode,
-    pub daqComponentPrivate_setParentActive: unsafe extern "C" fn(self_: *mut daqComponentPrivate, parentActive: daqBool) -> daqErrCode,
+    pub daqComponentPrivate_setParentActive: unsafe extern "C" fn(self_: *mut daqComponentPrivate, parentActive: daqBool, onUpdate: daqBool) -> daqErrCode,
     pub daqComponentPrivate_triggerComponentCoreEvent: unsafe extern "C" fn(self_: *mut daqComponentPrivate, args: *mut daqCoreEventArgs) -> daqErrCode,
     pub daqComponentPrivate_unlockAllAttributes: unsafe extern "C" fn(self_: *mut daqComponentPrivate) -> daqErrCode,
     pub daqComponentPrivate_unlockAttributes: unsafe extern "C" fn(self_: *mut daqComponentPrivate, attributes: *mut daqList) -> daqErrCode,
@@ -1902,6 +1911,7 @@ pub struct Api {
     pub daqDimension_getSize: unsafe extern "C" fn(self_: *mut daqDimension, size: *mut daqSizeT) -> daqErrCode,
     pub daqDimension_getUnit: unsafe extern "C" fn(self_: *mut daqDimension, unit: *mut *mut daqUnit) -> daqErrCode,
     pub daqDiscoveryServer_createMdnsDiscoveryServer: unsafe extern "C" fn(obj: *mut *mut daqDiscoveryServer, logger: *mut daqLogger) -> daqErrCode,
+    pub daqDiscoveryServer_createMdnsDiscoveryServerWithOptions: unsafe extern "C" fn(obj: *mut *mut daqDiscoveryServer, logger: *mut daqLogger, options: *mut daqDict) -> daqErrCode,
     pub daqDiscoveryServer_getInterfaceId: unsafe extern "C" fn(intfId: *mut daqIntfID),
     pub daqDiscoveryServer_registerService: unsafe extern "C" fn(self_: *mut daqDiscoveryServer, id: *mut daqString, config: *mut daqPropertyObject, deviceInfo: *mut daqDeviceInfo) -> daqErrCode,
     pub daqDiscoveryServer_setRootDevice: unsafe extern "C" fn(self_: *mut daqDiscoveryServer, device: *mut daqDevice) -> daqErrCode,
@@ -2996,7 +3006,9 @@ pub struct Api {
     pub daqUpdateParameters_createUpdateParameters: unsafe extern "C" fn(obj: *mut *mut daqUpdateParameters) -> daqErrCode,
     pub daqUpdateParameters_getDeviceUpdateOptions: unsafe extern "C" fn(self_: *mut daqUpdateParameters, options: *mut *mut daqDeviceUpdateOptions) -> daqErrCode,
     pub daqUpdateParameters_getInterfaceId: unsafe extern "C" fn(intfId: *mut daqIntfID),
+    pub daqUpdateParameters_getRemoveUnusedDevices: unsafe extern "C" fn(self_: *mut daqUpdateParameters, remove: *mut daqBool) -> daqErrCode,
     pub daqUpdateParameters_setDeviceUpdateOptions: unsafe extern "C" fn(self_: *mut daqUpdateParameters, options: *mut daqDeviceUpdateOptions) -> daqErrCode,
+    pub daqUpdateParameters_setRemoveUnusedDevices: unsafe extern "C" fn(self_: *mut daqUpdateParameters, remove: daqBool) -> daqErrCode,
     pub daqUserInternal_getInterfaceId: unsafe extern "C" fn(intfId: *mut daqIntfID),
     pub daqUserInternal_getPasswordHash: unsafe extern "C" fn(self_: *mut daqUserInternal, passwordHash: *mut *mut daqString) -> daqErrCode,
     pub daqUserInternal_isAnonymous: unsafe extern "C" fn(self_: *mut daqUserInternal, anonymous: *mut daqBool) -> daqErrCode,
@@ -3167,7 +3179,7 @@ mod missing {
     pub(super) unsafe extern "C" fn daqComponentPrivate_lockAllAttributes(_: *mut daqComponentPrivate) -> daqErrCode { OPENDAQ_ERR_NOTIMPLEMENTED }
     pub(super) unsafe extern "C" fn daqComponentPrivate_lockAttributes(_: *mut daqComponentPrivate, _: *mut daqList) -> daqErrCode { OPENDAQ_ERR_NOTIMPLEMENTED }
     pub(super) unsafe extern "C" fn daqComponentPrivate_setComponentConfig(_: *mut daqComponentPrivate, _: *mut daqPropertyObject) -> daqErrCode { OPENDAQ_ERR_NOTIMPLEMENTED }
-    pub(super) unsafe extern "C" fn daqComponentPrivate_setParentActive(_: *mut daqComponentPrivate, _: daqBool) -> daqErrCode { OPENDAQ_ERR_NOTIMPLEMENTED }
+    pub(super) unsafe extern "C" fn daqComponentPrivate_setParentActive(_: *mut daqComponentPrivate, _: daqBool, _: daqBool) -> daqErrCode { OPENDAQ_ERR_NOTIMPLEMENTED }
     pub(super) unsafe extern "C" fn daqComponentPrivate_triggerComponentCoreEvent(_: *mut daqComponentPrivate, _: *mut daqCoreEventArgs) -> daqErrCode { OPENDAQ_ERR_NOTIMPLEMENTED }
     pub(super) unsafe extern "C" fn daqComponentPrivate_unlockAllAttributes(_: *mut daqComponentPrivate) -> daqErrCode { OPENDAQ_ERR_NOTIMPLEMENTED }
     pub(super) unsafe extern "C" fn daqComponentPrivate_unlockAttributes(_: *mut daqComponentPrivate, _: *mut daqList) -> daqErrCode { OPENDAQ_ERR_NOTIMPLEMENTED }
@@ -3604,6 +3616,7 @@ mod missing {
     pub(super) unsafe extern "C" fn daqDimension_getSize(_: *mut daqDimension, _: *mut daqSizeT) -> daqErrCode { OPENDAQ_ERR_NOTIMPLEMENTED }
     pub(super) unsafe extern "C" fn daqDimension_getUnit(_: *mut daqDimension, _: *mut *mut daqUnit) -> daqErrCode { OPENDAQ_ERR_NOTIMPLEMENTED }
     pub(super) unsafe extern "C" fn daqDiscoveryServer_createMdnsDiscoveryServer(_: *mut *mut daqDiscoveryServer, _: *mut daqLogger) -> daqErrCode { OPENDAQ_ERR_NOTIMPLEMENTED }
+    pub(super) unsafe extern "C" fn daqDiscoveryServer_createMdnsDiscoveryServerWithOptions(_: *mut *mut daqDiscoveryServer, _: *mut daqLogger, _: *mut daqDict) -> daqErrCode { OPENDAQ_ERR_NOTIMPLEMENTED }
     pub(super) unsafe extern "C" fn daqDiscoveryServer_getInterfaceId(_: *mut daqIntfID) {  }
     pub(super) unsafe extern "C" fn daqDiscoveryServer_registerService(_: *mut daqDiscoveryServer, _: *mut daqString, _: *mut daqPropertyObject, _: *mut daqDeviceInfo) -> daqErrCode { OPENDAQ_ERR_NOTIMPLEMENTED }
     pub(super) unsafe extern "C" fn daqDiscoveryServer_setRootDevice(_: *mut daqDiscoveryServer, _: *mut daqDevice) -> daqErrCode { OPENDAQ_ERR_NOTIMPLEMENTED }
@@ -4698,7 +4711,9 @@ mod missing {
     pub(super) unsafe extern "C" fn daqUpdateParameters_createUpdateParameters(_: *mut *mut daqUpdateParameters) -> daqErrCode { OPENDAQ_ERR_NOTIMPLEMENTED }
     pub(super) unsafe extern "C" fn daqUpdateParameters_getDeviceUpdateOptions(_: *mut daqUpdateParameters, _: *mut *mut daqDeviceUpdateOptions) -> daqErrCode { OPENDAQ_ERR_NOTIMPLEMENTED }
     pub(super) unsafe extern "C" fn daqUpdateParameters_getInterfaceId(_: *mut daqIntfID) {  }
+    pub(super) unsafe extern "C" fn daqUpdateParameters_getRemoveUnusedDevices(_: *mut daqUpdateParameters, _: *mut daqBool) -> daqErrCode { OPENDAQ_ERR_NOTIMPLEMENTED }
     pub(super) unsafe extern "C" fn daqUpdateParameters_setDeviceUpdateOptions(_: *mut daqUpdateParameters, _: *mut daqDeviceUpdateOptions) -> daqErrCode { OPENDAQ_ERR_NOTIMPLEMENTED }
+    pub(super) unsafe extern "C" fn daqUpdateParameters_setRemoveUnusedDevices(_: *mut daqUpdateParameters, _: daqBool) -> daqErrCode { OPENDAQ_ERR_NOTIMPLEMENTED }
     pub(super) unsafe extern "C" fn daqUserInternal_getInterfaceId(_: *mut daqIntfID) {  }
     pub(super) unsafe extern "C" fn daqUserInternal_getPasswordHash(_: *mut daqUserInternal, _: *mut *mut daqString) -> daqErrCode { OPENDAQ_ERR_NOTIMPLEMENTED }
     pub(super) unsafe extern "C" fn daqUserInternal_isAnonymous(_: *mut daqUserInternal, _: *mut daqBool) -> daqErrCode { OPENDAQ_ERR_NOTIMPLEMENTED }
@@ -5310,6 +5325,7 @@ impl Api {
                 daqDimension_getSize: match s(b"daqDimension_getSize\0") { Ok(p) => std::mem::transmute(p), Err(_) => missing::daqDimension_getSize },
                 daqDimension_getUnit: match s(b"daqDimension_getUnit\0") { Ok(p) => std::mem::transmute(p), Err(_) => missing::daqDimension_getUnit },
                 daqDiscoveryServer_createMdnsDiscoveryServer: match s(b"daqDiscoveryServer_createMdnsDiscoveryServer\0") { Ok(p) => std::mem::transmute(p), Err(_) => missing::daqDiscoveryServer_createMdnsDiscoveryServer },
+                daqDiscoveryServer_createMdnsDiscoveryServerWithOptions: match s(b"daqDiscoveryServer_createMdnsDiscoveryServerWithOptions\0") { Ok(p) => std::mem::transmute(p), Err(_) => missing::daqDiscoveryServer_createMdnsDiscoveryServerWithOptions },
                 daqDiscoveryServer_getInterfaceId: match s(b"daqDiscoveryServer_getInterfaceId\0") { Ok(p) => std::mem::transmute(p), Err(_) => missing::daqDiscoveryServer_getInterfaceId },
                 daqDiscoveryServer_registerService: match s(b"daqDiscoveryServer_registerService\0") { Ok(p) => std::mem::transmute(p), Err(_) => missing::daqDiscoveryServer_registerService },
                 daqDiscoveryServer_setRootDevice: match s(b"daqDiscoveryServer_setRootDevice\0") { Ok(p) => std::mem::transmute(p), Err(_) => missing::daqDiscoveryServer_setRootDevice },
@@ -6404,7 +6420,9 @@ impl Api {
                 daqUpdateParameters_createUpdateParameters: match s(b"daqUpdateParameters_createUpdateParameters\0") { Ok(p) => std::mem::transmute(p), Err(_) => missing::daqUpdateParameters_createUpdateParameters },
                 daqUpdateParameters_getDeviceUpdateOptions: match s(b"daqUpdateParameters_getDeviceUpdateOptions\0") { Ok(p) => std::mem::transmute(p), Err(_) => missing::daqUpdateParameters_getDeviceUpdateOptions },
                 daqUpdateParameters_getInterfaceId: match s(b"daqUpdateParameters_getInterfaceId\0") { Ok(p) => std::mem::transmute(p), Err(_) => missing::daqUpdateParameters_getInterfaceId },
+                daqUpdateParameters_getRemoveUnusedDevices: match s(b"daqUpdateParameters_getRemoveUnusedDevices\0") { Ok(p) => std::mem::transmute(p), Err(_) => missing::daqUpdateParameters_getRemoveUnusedDevices },
                 daqUpdateParameters_setDeviceUpdateOptions: match s(b"daqUpdateParameters_setDeviceUpdateOptions\0") { Ok(p) => std::mem::transmute(p), Err(_) => missing::daqUpdateParameters_setDeviceUpdateOptions },
+                daqUpdateParameters_setRemoveUnusedDevices: match s(b"daqUpdateParameters_setRemoveUnusedDevices\0") { Ok(p) => std::mem::transmute(p), Err(_) => missing::daqUpdateParameters_setRemoveUnusedDevices },
                 daqUserInternal_getInterfaceId: match s(b"daqUserInternal_getInterfaceId\0") { Ok(p) => std::mem::transmute(p), Err(_) => missing::daqUserInternal_getInterfaceId },
                 daqUserInternal_getPasswordHash: match s(b"daqUserInternal_getPasswordHash\0") { Ok(p) => std::mem::transmute(p), Err(_) => missing::daqUserInternal_getPasswordHash },
                 daqUserInternal_isAnonymous: match s(b"daqUserInternal_isAnonymous\0") { Ok(p) => std::mem::transmute(p), Err(_) => missing::daqUserInternal_isAnonymous },

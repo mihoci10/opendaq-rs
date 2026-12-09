@@ -11,8 +11,10 @@ use crate::generated::*;
 use std::ffi::c_char;
 
 /// Acts as a base interface for components, such as device, function block, channel and signal.
+///
 /// The IComponent provides a set of methods that are common to all components:
 /// LocalID, GlobalID and Active properties.
+///
 /// Wrapper over the openDAQ `daqComponent` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -143,8 +145,10 @@ impl crate::value::FromDaqOwned for ComponentHolder {
 }
 
 /// Provides access to private methods of the component.
+///
 /// Said methods allow for triggering a Core event of the component, and locking/unlocking attributes of
 /// the component.
+///
 /// Wrapper over the openDAQ `daqComponentPrivate` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -189,9 +193,11 @@ impl crate::value::FromDaqOwned for ComponentPrivate {
 }
 
 /// A container of Component Statuses and their corresponding values.
+///
 /// Each status has a unique name and represents an actual status related to the openDAQ Component,
 /// such as connection status, synchronization status, etc. The statuses' values are represented
 /// by Enumeration objects.
+///
 /// Wrapper over the openDAQ `daqComponentStatusContainer` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -236,10 +242,13 @@ impl crate::value::FromDaqOwned for ComponentStatusContainer {
 }
 
 /// Provides access to private methods of the Component status container.
+///
 /// Said methods allow for adding new statuses and setting a value for existing statuses stored in
 /// the component status container. Device connection statuses, however, are managed independently
 /// via IConnectionStatusContainerPrivate.
+///
 /// "StatusChanged" Core events are triggered whenever there is a change in the status of the openDAQ Component.
+///
 /// Wrapper over the openDAQ `daqComponentStatusContainerPrivate` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -284,8 +293,10 @@ impl crate::value::FromDaqOwned for ComponentStatusContainerPrivate {
 }
 
 /// Provides information about the component types.
+///
 /// Is a Struct core type, and has access to Struct methods internally. Note that the Default config is not part of
 /// the Struct fields.
+///
 /// Wrapper over the openDAQ `daqComponentType` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -329,9 +340,12 @@ impl crate::value::FromDaqOwned for ComponentType {
     }
 }
 
-/// Builder component of Component type objects. Contains setter methods to configure the Component type parameters, and a `build` method that builds the object.
+/// Builder component of Component type objects. Contains setter methods to configure the Component type parameters, and a
+/// `build` method that builds the object.
+///
 /// Depending on the set "Type" builder parameter, a different Component type is created - eg. Streaming type,
 /// Device type, Function block type, or Server type
+///
 /// Wrapper over the openDAQ `daqComponentTypeBuilder` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -376,6 +390,7 @@ impl crate::value::FromDaqOwned for ComponentTypeBuilder {
 }
 
 /// Private interface to component type. Allows for setting the module information.
+///
 /// Wrapper over the openDAQ `daqComponentTypePrivate` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -419,8 +434,6 @@ impl crate::value::FromDaqOwned for ComponentTypePrivate {
     }
 }
 
-/// @ingroup types_utility
-/// @defgroup types_updatable Updatable
 /// Wrapper over the openDAQ `daqComponentUpdateContext` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -464,11 +477,15 @@ impl crate::value::FromDaqOwned for ComponentUpdateContext {
     }
 }
 
-/// The Context serves as a container for the Scheduler and Logger. It originates at the instance, and is passed to the root device, which forwards it to components such as function blocks and signals.
+/// The Context serves as a container for the Scheduler and Logger. It originates
+/// at the instance, and is passed to the root device, which forwards it to components
+/// such as function blocks and signals.
+///
 /// Note: The context holds a strong reference to the Module Manager until  the reference is moved via the
 /// ContextInternal move function. The strong reference moved to an external owner to avoid memory leaks
 /// due to circular references. This is done automatically when the Context is used in the openDAQ Instance
 /// constructor.
+///
 /// Wrapper over the openDAQ `daqContext` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -556,24 +573,32 @@ impl crate::value::FromDaqOwned for DeserializeComponent {
 }
 
 /// Allows for specifying how a device and its subdevices are to be updated when loading a configuration.
+///
 /// The device options object can be created using a serialized openDAQ JSON setup. The options are structured
 /// hierarchically, so that options for subdevices are stored in the parent device options. The following metadata
 /// is read from the setup: local ID, manufacturer, serial number, and connection string.
+///
 /// For each individual device in the setup, the update mode can be specified. The update mode defines how the device is updated when loading:
 /// - Load: Updates the device. Adds the device if missing.
 /// - UpdateOnly: The device is updated, but not added if missing.
 /// - Skip: The device is not updated. Does neither add nor remove the device.
 /// - Remove: Removes the device from the tree, if present.
 /// - Remap: Same as load, but removes old device (if present) and uses the new manufacturer, serial number, and connection string to add a new one and update.
-/// @subsection opendaq_device_options_remapping Remapping
+///
+/// # Remapping
+///
 /// When the update mode is set to Remap, the device is removed and added again with the new manufacturer, serial number, and connection
 /// string. This can be used when swapping out a device with a different one of the same make/model. This option will try and load the same
 /// settings used to configure the original device to the new one.
+///
 /// When loading, the new manufacturer + serial number combination will have priority over the new connection string. In case a device with
 /// the new manufacturer + serial number combination is not found, the new connection string will be used as fallback.
+///
 /// If the remapping fails (e.g. due to missing device with the new manufacturer + serial number combination and invalid connection string),
 /// the original device will be removed (if present) and no new device will be added.
+///
 /// Signal-\>Input port connections will be preserved when remapping, assuming the new device has the same signal and input port structure and IDs.
+///
 /// Wrapper over the openDAQ `daqDeviceUpdateOptions` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -618,8 +643,10 @@ impl crate::value::FromDaqOwned for DeviceUpdateOptions {
 }
 
 /// Acts as a container for other components
+///
 /// Other components use the folder component to organize the children components,
 /// such as channels, signals, function blocks, etc.
+///
 /// Wrapper over the openDAQ `daqFolder` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -664,7 +691,9 @@ impl crate::value::FromDaqOwned for Folder {
 }
 
 /// Allows write access to folder.
+///
 /// Provides methods to add and remove items to the folder.
+///
 /// Wrapper over the openDAQ `daqFolderConfig` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -708,7 +737,12 @@ impl crate::value::FromDaqOwned for FolderConfig {
     }
 }
 
-/// Give module information composing of: - version info (major, minor, patch) - name - id.
+/// Give module information
+/// composing of:
+/// - version info (major, minor, patch)
+/// - name
+/// - id.
+///
 /// Wrapper over the openDAQ `daqModuleInfo` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -753,6 +787,7 @@ impl crate::value::FromDaqOwned for ModuleInfo {
 }
 
 /// Allows the component to be notified when it is removed.
+///
 /// Wrapper over the openDAQ `daqRemovable` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -796,21 +831,29 @@ impl crate::value::FromDaqOwned for Removable {
     }
 }
 
-/// A signal with an unique ID that sends event/data packets through connections to input ports the signal is connected to.
+/// A signal with an unique ID that sends event/data packets through connections to input ports
+/// the signal is connected to.
+///
 /// A signal features an unique ID within a given device. It sends data along its signal path to all
 /// connected input ports, if its set to be active via its active property.
+///
 /// A signal is visible, and its data is streamed to all clients connected to a device only if its public
 /// property is set to `True`.
+///
 /// Each signal has a domain descriptor, which is set by the owner of the signal - most often a function
 /// block or device. The descriptor defines all properties of the signal, such as its name, description
 /// and data structure.
+///
 /// Signals can have a reference to another signal, which is used for determining the domain data. The domain
 /// signal outputs data at the same rate as the signal itself, providing domain (most often time - timestamps)
 /// information for each sample sent along the signal path. Each value packet sent by a signal thus contains
 /// a reference to another data packet containing domain data (if the signal is associated with another domain signal).
+///
 /// Additionally, a list of related signals can be defined, containing any signals relevant to interpreting the
 /// signal data.
+///
 /// To get the list of connections to input ports of the signal, `getConnections` can be used.
+///
 /// Wrapper over the openDAQ `daqSignal` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -855,10 +898,13 @@ impl crate::value::FromDaqOwned for Signal {
 }
 
 /// List of string tags. Provides helpers to get and search the list of tags.
+///
 /// Tags provide a view into an underlying list of tags. The list can be retrieved via
 /// `getList`, and inspected through `contains` and `query`.
+///
 /// To manipulate the list of tags, the add/remove tag functions can be used. The Tags
 /// object can only be modified if the object is not locked by the owning Component.
+///
 /// Wrapper over the openDAQ `daqTags` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -903,8 +949,10 @@ impl crate::value::FromDaqOwned for Tags {
 }
 
 /// Private interface to component tags. Allows for adding/removing tags.
+///
 /// Modifying the tags of a component might have unintended sideffects and should in most cases only be done
 /// by the component owner module.
+///
 /// Wrapper over the openDAQ `daqTagsPrivate` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -949,6 +997,7 @@ impl crate::value::FromDaqOwned for TagsPrivate {
 }
 
 /// IUpdateParameters interface provides a set of methods to give user flexibility to load instance configuration.
+///
 /// Wrapper over the openDAQ `daqUpdateParameters` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -1157,13 +1206,17 @@ impl ComponentPrivate {
     }
 
     /// Called by parent component to notify this component about parent's active state change.
+    /// The component updates its internal parentActive flag and recomputes its effective active state.
+    /// If the effective active state changes, triggers an AttributeChanged event.
+    /// Container components (folders, devices) propagate this call to their children.
     ///
     /// # Parameters
-    /// - `parent_active`: True if parent is active. The component updates its internal parentActive flag and recomputes its effective active state. If the effective active state changes, triggers an AttributeChanged event. Container components (folders, devices) propagate this call to their children.
+    /// - `parent_active`: True if parent is active.
+    /// - `on_update`: True if the call is triggered from config update, false if the call is triggered by a change of the active state.
     ///
     /// Calls the openDAQ C function `daqComponentPrivate_setParentActive()`.
-    pub fn set_parent_active(&self, parent_active: bool) -> Result<()> {
-        let __code = unsafe { (crate::sys::api().daqComponentPrivate_setParentActive)(self.as_raw() as *mut _, u8::from(parent_active)) };
+    pub fn set_parent_active(&self, parent_active: bool, on_update: bool) -> Result<()> {
+        let __code = unsafe { (crate::sys::api().daqComponentPrivate_setParentActive)(self.as_raw() as *mut _, u8::from(parent_active), u8::from(on_update)) };
         check(__code, "daqComponentPrivate_setParentActive")?;
         Ok(())
     }
@@ -1323,9 +1376,10 @@ impl ComponentStatusContainer {
     }
 
     /// Gets the current values of all Component statuses.
+    /// All objects in the statuses dictionary are key value pairs of \<IString, IEnumeration\>.
     ///
     /// # Returns
-    /// - `statuses`: The Component statuses as a dictionary. All objects in the statuses dictionary are key value pairs of \<IString, IEnumeration\>.
+    /// - `statuses`: The Component statuses as a dictionary.
     ///
     /// Calls the openDAQ C function `daqComponentStatusContainer_getStatuses()`.
     pub fn statuses(&self) -> Result<std::collections::HashMap<String, Enumeration>> {
@@ -1339,9 +1393,11 @@ impl ComponentStatusContainer {
 
 impl ComponentTypeBuilder {
     /// Builds and returns a Component type object using the currently set values of the Builder.
+    /// Depending on the set "sort" builder parameter, a different Component type is created - eg. Streaming type,
+    /// Device type, Function block type, or Server type
     ///
     /// # Returns
-    /// - `component_type`: The built Component type. Depending on the set "sort" builder parameter, a different Component type is created - eg. Streaming type, Device type, Function block type, or Server type
+    /// - `component_type`: The built Component type.
     ///
     /// Calls the openDAQ C function `daqComponentTypeBuilder_build()`.
     pub fn build(&self) -> Result<Option<ComponentType>> {
@@ -1409,10 +1465,13 @@ impl ComponentTypeBuilder {
         Ok(unsafe { crate::marshal::take_string(__prefix) })
     }
 
-    /// Gets the default configuration object that will be cloned and passed to users by the built Component type when requested.
+    /// Gets the default configuration object that will be cloned and passed to users
+    /// by the built Component type when requested.
+    /// Configuration objects are property object with user-defined key-value pairs.
+    /// For example: Port=1000, OutputRate=5000, ...
     ///
     /// # Returns
-    /// - `default_config`: The default configuration object. Configuration objects are property object with user-defined key-value pairs. For example: Port=1000, OutputRate=5000, ...
+    /// - `default_config`: The default configuration object.
     ///
     /// Calls the openDAQ C function `daqComponentTypeBuilder_getDefaultConfig()`.
     pub fn default_config(&self) -> Result<Option<PropertyObject>> {
@@ -1423,9 +1482,10 @@ impl ComponentTypeBuilder {
     }
 
     /// Gets the description of a component type.
+    /// A short description of a component type and the associated configuration parameters it offers.
     ///
     /// # Returns
-    /// - `description`: The description of a component type. A short description of a component type and the associated configuration parameters it offers.
+    /// - `description`: The description of a component type.
     ///
     /// Calls the openDAQ C function `daqComponentTypeBuilder_getDescription()`.
     pub fn description(&self) -> Result<String> {
@@ -1436,9 +1496,10 @@ impl ComponentTypeBuilder {
     }
 
     /// Gets the unique component type id.
+    /// Unique id should not be presented on the UI.
     ///
     /// # Returns
-    /// - `id`: The unique id of a component type. Unique id should not be presented on the UI.
+    /// - `id`: The unique id of a component type.
     ///
     /// Calls the openDAQ C function `daqComponentTypeBuilder_getId()`.
     pub fn id(&self) -> Result<String> {
@@ -1449,9 +1510,10 @@ impl ComponentTypeBuilder {
     }
 
     /// Gets the user-friendly name of a component type.
+    /// Name is usually presented on the UI. Does not have to be unique.
     ///
     /// # Returns
-    /// - `name`: The user-friendly name of a component type. Name is usually presented on the UI. Does not have to be unique.
+    /// - `name`: The user-friendly name of a component type.
     ///
     /// Calls the openDAQ C function `daqComponentTypeBuilder_getName()`.
     pub fn name(&self) -> Result<String> {
@@ -1461,7 +1523,8 @@ impl ComponentTypeBuilder {
         Ok(unsafe { crate::marshal::take_string(__name) })
     }
 
-    /// Gets the component type sort. Can be either Streaming, Function block, Device, or Server. Depending on the setting, the corresponding Component type object will be built.
+    /// Gets the component type sort. Can be either Streaming, Function block, Device, or Server.
+    /// Depending on the setting, the corresponding Component type object will be built.
     ///
     /// # Parameters
     /// - `sort`: The sort of the component type.
@@ -1482,10 +1545,13 @@ impl ComponentTypeBuilder {
         Ok(())
     }
 
-    /// Sets the default configuration object that will be cloned and passed to users by the built Component type when requested.
+    /// Sets the default configuration object that will be cloned and passed to users
+    /// by the built Component type when requested.
+    /// Configuration objects are property object with user-defined key-value pairs.
+    /// For example: Port=1000, OutputRate=5000, ...
     ///
     /// # Parameters
-    /// - `default_config`: The default configuration object. Configuration objects are property object with user-defined key-value pairs. For example: Port=1000, OutputRate=5000, ...
+    /// - `default_config`: The default configuration object.
     ///
     /// Calls the openDAQ C function `daqComponentTypeBuilder_setDefaultConfig()`.
     pub fn set_default_config(&self, default_config: &PropertyObject) -> Result<()> {
@@ -1495,9 +1561,10 @@ impl ComponentTypeBuilder {
     }
 
     /// Sets the description of a component type.
+    /// A short description of a component type and the associated configuration parameters it offers.
     ///
     /// # Parameters
-    /// - `description`: The description of a component type. A short description of a component type and the associated configuration parameters it offers.
+    /// - `description`: The description of a component type.
     ///
     /// Calls the openDAQ C function `daqComponentTypeBuilder_setDescription()`.
     pub fn set_description(&self, description: &str) -> Result<()> {
@@ -1508,9 +1575,10 @@ impl ComponentTypeBuilder {
     }
 
     /// Sets the unique component type id.
+    /// Unique id should not be presented on the UI.
     ///
     /// # Parameters
-    /// - `id`: The unique id of a component type. Unique id should not be presented on the UI.
+    /// - `id`: The unique id of a component type.
     ///
     /// Calls the openDAQ C function `daqComponentTypeBuilder_setId()`.
     pub fn set_id(&self, id: &str) -> Result<()> {
@@ -1521,9 +1589,10 @@ impl ComponentTypeBuilder {
     }
 
     /// Sets the user-friendly name of a component type.
+    /// Name is usually presented on the UI. Does not have to be unique.
     ///
     /// # Parameters
-    /// - `name`: The user-friendly name of a component type. Name is usually presented on the UI. Does not have to be unique.
+    /// - `name`: The user-friendly name of a component type.
     ///
     /// Calls the openDAQ C function `daqComponentTypeBuilder_setName()`.
     pub fn set_name(&self, name: &str) -> Result<()> {
@@ -1533,7 +1602,8 @@ impl ComponentTypeBuilder {
         Ok(())
     }
 
-    /// Sets the component type sort. Can be either Streaming, Function block, Device, or Server. Depending on the setting, the corresponding Component type object will be built.
+    /// Sets the component type sort. Can be either Streaming, Function block, Device, or Server.
+    /// Depending on the setting, the corresponding Component type object will be built.
     ///
     /// # Parameters
     /// - `sort`: The sort of the component type.
@@ -1563,10 +1633,13 @@ impl ComponentTypePrivate {
 }
 
 impl ComponentType {
-    /// The function clones and returns default configuration. On each call, we need to create new object, because we want that each instance of the component has its own configuration object.
+    /// The function clones and returns default configuration. On each call, we need to create new object,
+    /// because we want that each instance of the component has its own configuration object.
+    /// Configuration objects are property object with user-defined key-value pairs.
+    /// For example: Port=1000, OutputRate=5000, ...
     ///
     /// # Returns
-    /// - `default_config`: Newly created configuration object. Configuration objects are property object with user-defined key-value pairs. For example: Port=1000, OutputRate=5000, ...
+    /// - `default_config`: Newly created configuration object.
     ///
     /// Calls the openDAQ C function `daqComponentType_createDefaultConfig()`.
     pub fn create_default_config(&self) -> Result<Option<PropertyObject>> {
@@ -1577,9 +1650,10 @@ impl ComponentType {
     }
 
     /// Gets the description of a component type.
+    /// A short description of a component type and the associated configuration parameters it offers.
     ///
     /// # Returns
-    /// - `description`: The description of a component type. A short description of a component type and the associated configuration parameters it offers.
+    /// - `description`: The description of a component type.
     ///
     /// Calls the openDAQ C function `daqComponentType_getDescription()`.
     pub fn description(&self) -> Result<String> {
@@ -1590,9 +1664,10 @@ impl ComponentType {
     }
 
     /// Gets the unique component type id.
+    /// Unique id should not be presented on the UI.
     ///
     /// # Returns
-    /// - `id`: The unique id of a component type. Unique id should not be presented on the UI.
+    /// - `id`: The unique id of a component type.
     ///
     /// Calls the openDAQ C function `daqComponentType_getId()`.
     pub fn id(&self) -> Result<String> {
@@ -1616,9 +1691,10 @@ impl ComponentType {
     }
 
     /// Gets the user-friendly name of a component type.
+    /// Name is usually presented on the UI. Does not have to be unique.
     ///
     /// # Returns
-    /// - `name`: The user-friendly name of a component type. Name is usually presented on the UI. Does not have to be unique.
+    /// - `name`: The user-friendly name of a component type.
     ///
     /// Calls the openDAQ C function `daqComponentType_getName()`.
     pub fn name(&self) -> Result<String> {
@@ -1632,10 +1708,11 @@ impl ComponentType {
 
 impl ComponentUpdateContext {
     /// Adds a device remapping from the original device's local ID to the new device local ID.
+    /// Used to remap signal -\> input port connections to the remapped device when loading.
     ///
     /// # Parameters
     /// - `original_device_id`: The local ID of the original device to be remapped.
-    /// - `new_device_id`: The local ID of the new device to be used for remapping. Used to remap signal -\> input port connections to the remapped device when loading.
+    /// - `new_device_id`: The local ID of the new device to be used for remapping.
     ///
     /// Calls the openDAQ C function `daqComponentUpdateContext_addDeviceRemapping()`.
     pub fn add_device_remapping(&self, original_device_id: &str, new_device_id: &str) -> Result<()> {
@@ -1744,6 +1821,7 @@ impl ComponentUpdateContext {
     }
 
     /// Internal method that uses the device mapping to remap the input port connections.
+    ///
     /// Should be called after the initial update, but before `onUpdatableUpdateEnd`.
     ///
     /// Calls the openDAQ C function `daqComponentUpdateContext_remapInputPortConnections()`.
@@ -1783,10 +1861,13 @@ impl ComponentUpdateContext {
         Ok(())
     }
 
-    /// Sets the root component of the current component. Iterates through the parent components until the root is found and sets it as the root component for the context.
+    /// Sets the root component of the current component. Iterates through the parent components until the root is found and sets it
+    /// as the root component for the context.
+    /// This method shortcuts the need for callers to provide the openDAQ root device as the component, by automatically iterating
+    /// to the root component from any component in the hierarchy.
     ///
     /// # Parameters
-    /// - `base_component`: The base component from which we iterate to the openDAQ root. This method shortcuts the need for callers to provide the openDAQ root device as the component, by automatically iterating to the root component from any component in the hierarchy.
+    /// - `base_component`: The base component from which we iterate to the openDAQ root.
     ///
     /// Calls the openDAQ C function `daqComponentUpdateContext_setRootComponent()`.
     pub fn set_root_component(&self, root_component: &Component) -> Result<()> {
@@ -1831,12 +1912,16 @@ impl Component {
     }
 
     /// Finds the component (signal/device/function block) with the specified (global) id.
+    /// If the component parameter is true, the starting component is the root device.
+    ///
+    /// The id provided should be in relative form from the starting component. E.g., to find a signal in
+    /// the starting component, the id should be in the form of "Dev/dev_id/Ch/ch_id/Sig/sig_id.
     ///
     /// # Parameters
     /// - `id`: The id of the component to search for.
     ///
     /// # Returns
-    /// - `out_component`: The resulting component. If the component parameter is true, the starting component is the root device. The id provided should be in relative form from the starting component. E.g., to find a signal in the starting component, the id should be in the form of "Dev/dev_id/Ch/ch_id/Sig/sig_id.
+    /// - `out_component`: The resulting component.
     ///
     /// Calls the openDAQ C function `daqComponent_findComponent()`.
     pub fn find_component(&self, id: &str) -> Result<Option<Component>> {
@@ -1848,9 +1933,11 @@ impl Component {
     }
 
     /// Returns true if the component is active; false otherwise.
+    /// A component is active if its local active state is true and its parent is active.
+    /// An active component acquires data, performs calculations and send packets on the signal path.
     ///
     /// # Returns
-    /// - `active`: True if the component is active; false otherwise. A component is active if its local active state is true and its parent is active. An active component acquires data, performs calculations and send packets on the signal path.
+    /// - `active`: True if the component is active; false otherwise.
     ///
     /// Calls the openDAQ C function `daqComponent_getActive()`.
     pub fn active(&self) -> Result<bool> {
@@ -1874,9 +1961,10 @@ impl Component {
     }
 
     /// Gets the description of the component.
+    /// The object that implements this interface defines how the description is specified.
     ///
     /// # Returns
-    /// - `description`: The description of the component. Empty if not configured. The object that implements this interface defines how the description is specified.
+    /// - `description`: The description of the component. Empty if not configured.
     ///
     /// Calls the openDAQ C function `daqComponent_getDescription()`.
     pub fn description(&self) -> Result<String> {
@@ -1887,9 +1975,12 @@ impl Component {
     }
 
     /// Gets the global ID of the component.
+    /// Represents the identifier that is globally unique. Globally unique identifier is composed
+    /// from local identifiers from the parent components separated by '/' character. Device component
+    /// must make sure that its ID is globally unique.
     ///
     /// # Returns
-    /// - `global_id`: The global ID of the component. Represents the identifier that is globally unique. Globally unique identifier is composed from local identifiers from the parent components separated by '/' character. Device component must make sure that its ID is globally unique.
+    /// - `global_id`: The global ID of the component.
     ///
     /// Calls the openDAQ C function `daqComponent_getGlobalId()`.
     pub fn global_id(&self) -> Result<String> {
@@ -1900,9 +1991,11 @@ impl Component {
     }
 
     /// Returns true if the component is local active; false otherwise.
+    /// An active component acquires data, performs calculations and send packets on the signal path.
+    /// Note that is local active is True, the component may still be inactive if its parents are inactive.
     ///
     /// # Returns
-    /// - `local_active`: True if the component is local active; false otherwise. An active component acquires data, performs calculations and send packets on the signal path. Note that is local active is True, the component may still be inactive if its parents are inactive.
+    /// - `local_active`: True if the component is local active; false otherwise.
     ///
     /// Calls the openDAQ C function `daqComponent_getLocalActive()`.
     pub fn local_active(&self) -> Result<bool> {
@@ -1913,9 +2006,12 @@ impl Component {
     }
 
     /// Gets the local ID of the component.
+    /// Represents the identifier that is unique in a relation to the
+    /// parent component. There is no predefined format for local ID. It is a string defined
+    /// by its parent component.
     ///
     /// # Returns
-    /// - `local_id`: The local ID of the component. Represents the identifier that is unique in a relation to the parent component. There is no predefined format for local ID. It is a string defined by its parent component.
+    /// - `local_id`: The local ID of the component.
     ///
     /// Calls the openDAQ C function `daqComponent_getLocalId()`.
     pub fn local_id(&self) -> Result<String> {
@@ -1939,9 +2035,10 @@ impl Component {
     }
 
     /// Gets the name of the component.
+    /// The object that implements this interface defines how the name is specified.
     ///
     /// # Returns
-    /// - `name`: The name of the component. Local ID if name is not configured. The object that implements this interface defines how the name is specified.
+    /// - `name`: The name of the component. Local ID if name is not configured.
     ///
     /// Calls the openDAQ C function `daqComponent_getName()`.
     pub fn name(&self) -> Result<String> {
@@ -1952,16 +2049,21 @@ impl Component {
     }
 
     /// Gets the Core Event object that triggers whenever a change to this component happens within the openDAQ core structure.
+    /// The Core Event is triggered on various changes to the openDAQ Components. This includes changes to property values,
+    /// addition/removal of child components, connecting signals to input ports and others. The event type can be identified
+    /// via the event ID available within the CoreEventArgs object. Each event type has a set of predetermined parameters
+    /// available in the `parameters` field of the arguments. These can be used by any openDAQ server, or other listener to
+    /// react to changes within the core structure.
     ///
     /// # Returns
-    /// - `event`: The Core Event object. The event triggers with a Component reference and a CoreEventArgs object as arguments. The Core Event is triggered on various changes to the openDAQ Components. This includes changes to property values, addition/removal of child components, connecting signals to input ports and others. The event type can be identified via the event ID available within the CoreEventArgs object. Each event type has a set of predetermined parameters available in the `parameters` field of the arguments. These can be used by any openDAQ server, or other listener to react to changes within the core structure.
+    /// - `event`: The Core Event object. The event triggers with a Component reference and a CoreEventArgs object as arguments.
     ///
     /// Calls the openDAQ C function `daqComponent_getOnComponentCoreEvent()`.
-    pub fn on_component_core_event(&self) -> Result<Option<Event>> {
+    pub fn on_component_core_event(&self) -> Result<crate::TypedEvent<Component, CoreEventArgs>> {
         let mut __event: *mut sys::daqEvent = std::ptr::null_mut();
         let __code = unsafe { (crate::sys::api().daqComponent_getOnComponentCoreEvent)(self.as_raw() as *mut _, &mut __event) };
         check(__code, "daqComponent_getOnComponentCoreEvent")?;
-        Ok(unsafe { crate::marshal::take_object::<Event>(__event as *mut _) })
+        Ok(crate::TypedEvent::new(unsafe { crate::marshal::require_object::<Event>(__event as *mut _, "daqComponent_getOnComponentCoreEvent") }?))
     }
 
     /// Gets the operation mode of the device.
@@ -1978,9 +2080,12 @@ impl Component {
     }
 
     /// Gets the parent of the component.
+    /// Every openDAQ component has a parent, except for instance. Parent should be passed as
+    /// a parameter to the constructor/factory. Once the component is created, the parent
+    /// cannot be changed.
     ///
     /// # Returns
-    /// - `parent`: The parent of the component. Every openDAQ component has a parent, except for instance. Parent should be passed as a parameter to the constructor/factory. Once the component is created, the parent cannot be changed.
+    /// - `parent`: The parent of the component.
     ///
     /// Calls the openDAQ C function `daqComponent_getParent()`.
     pub fn parent(&self) -> Result<Option<Component>> {
@@ -2017,9 +2122,10 @@ impl Component {
     }
 
     /// Gets the tags of the component.
+    /// Tags are user definable labels that can be attached to the component.
     ///
     /// # Returns
-    /// - `tags`: The tags of the component. Tags are user definable labels that can be attached to the component.
+    /// - `tags`: The tags of the component.
     ///
     /// Calls the openDAQ C function `daqComponent_getTags()`.
     pub fn tags(&self) -> Result<Option<Tags>> {
@@ -2030,9 +2136,10 @@ impl Component {
     }
 
     /// Gets `visible` metadata state of the component
+    /// Visible determines whether search/getter methods return find the component by default.
     ///
     /// # Returns
-    /// - `visible`: True if the component is visible; False otherwise. Visible determines whether search/getter methods return find the component by default.
+    /// - `visible`: True if the component is visible; False otherwise.
     ///
     /// Calls the openDAQ C function `daqComponent_getVisible()`.
     pub fn visible(&self) -> Result<bool> {
@@ -2042,13 +2149,15 @@ impl Component {
         Ok(__visible != 0)
     }
 
-    /// Sets the component to be either active or inactive. Sets the local active state and notifies children about the parent active state change.
+    /// Sets the component to be either active or inactive. Sets the local active state
+    /// and notifies children about the parent active state change.
+    /// An active component acquires data, performs calculations and send packets on the signal path.
     ///
     /// # Parameters
     /// - `active`: The new local active state of the component.
     ///
     /// # Errors
-    /// - `OPENDAQ_IGNORED`: if "Active" is part of the component's list of locked attributes, or if the new active value is equal to the previous. An active component acquires data, performs calculations and send packets on the signal path.
+    /// - `OPENDAQ_IGNORED`: if "Active" is part of the component's list of locked attributes, or if the new active value is equal to the previous.
     ///
     /// Calls the openDAQ C function `daqComponent_setActive()`.
     pub fn set_active(&self, active: bool) -> Result<()> {
@@ -2058,12 +2167,13 @@ impl Component {
     }
 
     /// Sets the description of the component.
+    /// The object that implements this interface defines how the description is specified.
     ///
     /// # Parameters
     /// - `description`: The description of the component.
     ///
     /// # Errors
-    /// - `OPENDAQ_IGNORED`: if "Description" is part of the component's list of locked attributes, or if the new description value is equal to the previous. The object that implements this interface defines how the description is specified.
+    /// - `OPENDAQ_IGNORED`: if "Description" is part of the component's list of locked attributes, or if the new description value is equal to the previous.
     ///
     /// Calls the openDAQ C function `daqComponent_setDescription()`.
     pub fn set_description(&self, description: &str) -> Result<()> {
@@ -2074,12 +2184,13 @@ impl Component {
     }
 
     /// Sets the name of the component.
+    /// The object that implements this interface defines how the name is specified.
     ///
     /// # Parameters
     /// - `name`: The name of the component.
     ///
     /// # Errors
-    /// - `OPENDAQ_IGNORED`: if "Name" is part of the component's list of locked attributes, or if the new name value is equal to the previous. The object that implements this interface defines how the name is specified.
+    /// - `OPENDAQ_IGNORED`: if "Name" is part of the component's list of locked attributes, or if the new name value is equal to the previous.
     ///
     /// Calls the openDAQ C function `daqComponent_setName()`.
     pub fn set_name(&self, name: &str) -> Result<()> {
@@ -2090,12 +2201,13 @@ impl Component {
     }
 
     /// Sets `visible` attribute state of the component
+    /// Visible determines whether search/getter methods return find the component by default.
     ///
     /// # Parameters
     /// - `visible`: True if the component is visible; False otherwise.
     ///
     /// # Errors
-    /// - `OPENDAQ_IGNORED`: if "Visible" is part of the component's list of locked attributes. Visible determines whether search/getter methods return find the component by default.
+    /// - `OPENDAQ_IGNORED`: if "Visible" is part of the component's list of locked attributes.
     ///
     /// Calls the openDAQ C function `daqComponent_setVisible()`.
     pub fn set_visible(&self, visible: bool) -> Result<()> {
@@ -2107,9 +2219,6 @@ impl Component {
 }
 
 impl Context {
-    /// @ingroup opendaq_context
-    /// @addtogroup opendaq_context_factories Factories
-    ///
     /// Calls the openDAQ C function `daqContext_createContext()`.
     pub fn new(scheduler: Option<&Scheduler>, logger: &Logger, type_manager: &TypeManager, module_manager: Option<&ModuleManager>, authentication_provider: Option<&AuthenticationProvider>, options: impl Into<Value>, discovery_servers: impl Into<Value>) -> Result<Context> {
         let __options = crate::value::to_daq(&options.into())?;
@@ -2190,16 +2299,21 @@ impl Context {
     }
 
     /// Gets the Core Event object that triggers whenever a change happens within the openDAQ core structure.
+    /// The Core Event is triggered on various changes to the openDAQ Components. This includes changes to property values,
+    /// addition/removal of child components, connecting signals to input ports and others. The event type can be identified
+    /// via the event ID available within the CoreEventArgs object. Each event type has a set of predetermined parameters
+    /// available in the `parameters` field of the arguments. These can be used by any openDAQ server, or other listener to
+    /// react to changes within the core structure.
     ///
     /// # Returns
-    /// - `event`: The Core Event object. The event triggers with a Component reference and a CoreEventArgs object as arguments. The Core Event is triggered on various changes to the openDAQ Components. This includes changes to property values, addition/removal of child components, connecting signals to input ports and others. The event type can be identified via the event ID available within the CoreEventArgs object. Each event type has a set of predetermined parameters available in the `parameters` field of the arguments. These can be used by any openDAQ server, or other listener to react to changes within the core structure.
+    /// - `event`: The Core Event object. The event triggers with a Component reference and a CoreEventArgs object as arguments.
     ///
     /// Calls the openDAQ C function `daqContext_getOnCoreEvent()`.
-    pub fn on_core_event(&self) -> Result<Option<Event>> {
+    pub fn on_core_event(&self) -> Result<crate::TypedEvent<Option<Component>, CoreEventArgs>> {
         let mut __event: *mut sys::daqEvent = std::ptr::null_mut();
         let __code = unsafe { (crate::sys::api().daqContext_getOnCoreEvent)(self.as_raw() as *mut _, &mut __event) };
         check(__code, "daqContext_getOnCoreEvent")?;
-        Ok(unsafe { crate::marshal::take_object::<Event>(__event as *mut _) })
+        Ok(crate::TypedEvent::new(unsafe { crate::marshal::require_object::<Event>(__event as *mut _, "daqContext_getOnCoreEvent") }?))
     }
 
     /// Gets the dictionary of options
@@ -2307,9 +2421,10 @@ impl DeviceUpdateOptions {
     }
 
     /// Gets the local ID of the device. The local ID is obtained from the JSON key for the device entry.
+    /// The root device might not have the local ID configured. In this case the local ID will be set to "Root".
     ///
     /// # Parameters
-    /// - `local_id`: The local ID of the device. The root device might not have the local ID configured. In this case the local ID will be set to "Root".
+    /// - `local_id`: The local ID of the device.
     ///
     /// Calls the openDAQ C function `daqDeviceUpdateOptions_getLocalId()`.
     pub fn local_id(&self) -> Result<String> {
@@ -2333,9 +2448,10 @@ impl DeviceUpdateOptions {
     }
 
     /// Gets the new connection string of the device to be used for remapping.
+    /// The manufacturer and serial number combination has priority over the connection string when remapping.
     ///
     /// # Parameters
-    /// - `connection_string`: The new connection string of the device to be used for remapping. The manufacturer and serial number combination has priority over the connection string when remapping.
+    /// - `connection_string`: The new connection string of the device to be used for remapping.
     ///
     /// Calls the openDAQ C function `daqDeviceUpdateOptions_getNewConnectionString()`.
     pub fn new_connection_string(&self) -> Result<String> {
@@ -2398,9 +2514,10 @@ impl DeviceUpdateOptions {
     }
 
     /// Sets the new connection string of the device to be used for remapping.
+    /// The manufacturer and serial number combination has priority over the connection string when remapping.
     ///
     /// # Parameters
-    /// - `connection_string`: The new connection string of the device to be used for remapping. The manufacturer and serial number combination has priority over the connection string when remapping.
+    /// - `connection_string`: The new connection string of the device to be used for remapping.
     ///
     /// Calls the openDAQ C function `daqDeviceUpdateOptions_setNewConnectionString()`.
     pub fn set_new_connection_string(&self, connection_string: &str) -> Result<()> {
@@ -2506,11 +2623,12 @@ impl FolderConfig {
     }
 
     /// Creates an IO folder.
+    /// IO folders are folder created by device and may contain only channels and other IO folders.
     ///
     /// # Parameters
     /// - `context`: The Context. Most often the creating function-block/device passes its own Context to the Folder.
     /// - `parent`: The parent component.
-    /// - `local_id`: The local ID of the parent. IO folders are folder created by device and may contain only channels and other IO folders.
+    /// - `local_id`: The local ID of the parent.
     ///
     /// Calls the openDAQ C function `daqFolderConfig_createIoFolder()`.
     pub fn io_folder(context: &Context, parent: &Component, local_id: &str) -> Result<FolderConfig> {
@@ -2571,12 +2689,13 @@ impl Folder {
     }
 
     /// Gets the list of the items in the folder.
+    /// If searchFilter is not provided, the returned list contains only immediate children with visible set to `true`.
     ///
     /// # Parameters
     /// - `search_filter`: Provides an optional filter that filters out unwanted components and allows for recursion.
     ///
     /// # Returns
-    /// - `items`: The list of the items. If searchFilter is not provided, the returned list contains only immediate children with visible set to `true`.
+    /// - `items`: The list of the items.
     ///
     /// Calls the openDAQ C function `daqFolder_getItems()`.
     pub fn items(&self) -> Result<Vec<Component>> {
@@ -2587,12 +2706,13 @@ impl Folder {
     }
 
     /// Gets the list of the items in the folder.
+    /// If searchFilter is not provided, the returned list contains only immediate children with visible set to `true`.
     ///
     /// # Parameters
     /// - `search_filter`: Provides an optional filter that filters out unwanted components and allows for recursion.
     ///
     /// # Returns
-    /// - `items`: The list of the items. If searchFilter is not provided, the returned list contains only immediate children with visible set to `true`.
+    /// - `items`: The list of the items.
     ///
     /// Calls the openDAQ C function `daqFolder_getItems()`.
     pub fn items_with(&self, search_filter: Option<&SearchFilter>) -> Result<Vec<Component>> {
@@ -2701,6 +2821,7 @@ impl Removable {
     }
 
     /// Notifies the component that it is being removed.
+    ///
     /// Call `remove` on the component to mark it as removed. It's up to the implementation
     /// to define what is does on the act of removal. Basic implementation of `Component`
     /// will switch it to inactive state and it cannot be activated again.
@@ -2729,9 +2850,11 @@ impl Signal {
     }
 
     /// Gets the signal's data descriptor.
+    /// The descriptor contains metadata about the signal, providing information about its name, description,...
+    /// and defines how the data in it's packet's buffers should be interpreted.
     ///
     /// # Returns
-    /// - `descriptor`: The signal's data descriptor. The descriptor contains metadata about the signal, providing information about its name, description,... and defines how the data in it's packet's buffers should be interpreted.
+    /// - `descriptor`: The signal's data descriptor.
     ///
     /// Calls the openDAQ C function `daqSignal_getDescriptor()`.
     pub fn descriptor(&self) -> Result<Option<DataDescriptor>> {
@@ -2742,9 +2865,11 @@ impl Signal {
     }
 
     /// Gets the signal that carries its domain data.
+    /// The domain signal contains domain (most often time) data that is used to interpret a signal's data in
+    /// a given domain. It has the same sampling rate as the signal.
     ///
     /// # Returns
-    /// - `signal`: The domain signal. The domain signal contains domain (most often time) data that is used to interpret a signal's data in a given domain. It has the same sampling rate as the signal.
+    /// - `signal`: The domain signal.
     ///
     /// Calls the openDAQ C function `daqSignal_getDomainSignal()`.
     pub fn domain_signal(&self) -> Result<Option<Signal>> {
@@ -2755,9 +2880,17 @@ impl Signal {
     }
 
     /// Gets the signal last value.
+    /// If a value is assigned, it can be cast based on the signal description to IFloat if the type is Float32 or Float64,
+    /// to IInteger if the type is Int8 through Int64 or UInt8 through UInt64, to IComplexNumber if the type is ComplexFloat32 or ComplexFloat64,
+    /// to IRange if the type is RangeInt64, to IString if the type is String, to IStruct if the type is Struct, and to IList of the forementioned types if there is exactly
+    /// one dimension.
+    ///
+    /// For String type signals in binary data packets, the string data must be encoded as UTF-8 strings. The string length is
+    /// determined by the sample size, and the string does not need to be null-terminated. The method extracts the string value
+    /// from the packet data and returns it as an IString object.
     ///
     /// # Returns
-    /// - `value`: The IBaseObject value can be a nullptr if there is no value, or if the data type is not supported by the function. If a value is assigned, it can be cast based on the signal description to IFloat if the type is Float32 or Float64, to IInteger if the type is Int8 through Int64 or UInt8 through UInt64, to IComplexNumber if the type is ComplexFloat32 or ComplexFloat64, to IRange if the type is RangeInt64, to IString if the type is String, to IStruct if the type is Struct, and to IList of the forementioned types if there is exactly one dimension. For String type signals in binary data packets, the string data must be encoded as UTF-8 strings. The string length is determined by the sample size, and the string does not need to be null-terminated. The method extracts the string value from the packet data and returns it as an IString object.
+    /// - `value`: The IBaseObject value can be a nullptr if there is no value, or if the data type is not supported by the function.
     ///
     /// Calls the openDAQ C function `daqSignal_getLastValue()`.
     pub fn last_value(&self) -> Result<Value> {
@@ -2768,9 +2901,10 @@ impl Signal {
     }
 
     /// Returns true if the signal is public; false otherwise.
+    /// Public signals are visible to clients connected to the device, and are streamed.
     ///
     /// # Returns
-    /// - `is_public`: True if the signal is public; false otherwise. Public signals are visible to clients connected to the device, and are streamed.
+    /// - `is_public`: True if the signal is public; false otherwise.
     ///
     /// Calls the openDAQ C function `daqSignal_getPublic()`.
     pub fn public(&self) -> Result<bool> {
@@ -2781,9 +2915,11 @@ impl Signal {
     }
 
     /// Gets a list of related signals.
+    /// Signals within the related signals list are facilitate the interpretation of a given signal's data, or
+    /// are otherwise relevant when working with the signal.
     ///
     /// # Returns
-    /// - `signals`: The list of related signals. Signals within the related signals list are facilitate the interpretation of a given signal's data, or are otherwise relevant when working with the signal.
+    /// - `signals`: The list of related signals.
     ///
     /// Calls the openDAQ C function `daqSignal_getRelatedSignals()`.
     pub fn related_signals(&self) -> Result<Vec<Signal>> {
@@ -2794,9 +2930,11 @@ impl Signal {
     }
 
     /// Returns true if the signal is streamed; false otherwise.
+    /// A streamed signal receives packets from a streaming server and forwards packets on the signal path.
+    /// Method always sets `streamed` parameter to False if the signal is local to the current Instance.
     ///
     /// # Returns
-    /// - `streamed`: True if the signal is streamed; false otherwise. A streamed signal receives packets from a streaming server and forwards packets on the signal path. Method always sets `streamed` parameter to False if the signal is local to the current Instance.
+    /// - `streamed`: True if the signal is streamed; false otherwise.
     ///
     /// Calls the openDAQ C function `daqSignal_getStreamed()`.
     pub fn streamed(&self) -> Result<bool> {
@@ -2807,9 +2945,10 @@ impl Signal {
     }
 
     /// Sets the signal to be either public or private.
+    /// Public signals are visible to clients connected to the device, and are streamed.
     ///
     /// # Parameters
-    /// - `is_public`: If false, the signal is set to private; if true, the signal is set to be public. Public signals are visible to clients connected to the device, and are streamed.
+    /// - `is_public`: If false, the signal is set to private; if true, the signal is set to be public.
     ///
     /// Calls the openDAQ C function `daqSignal_setPublic()`.
     pub fn set_public(&self, is_public: bool) -> Result<()> {
@@ -2819,9 +2958,12 @@ impl Signal {
     }
 
     /// Sets the signal to be either streamed or not.
+    /// A streamed signal receives packets from a streaming server and forwards packets on the signal path.
+    /// Setting the "Streamed" flag has no effect if the signal is local to the current Instance.
+    /// Method returns OPENDAQ_IGNORED if that is the case.
     ///
     /// # Parameters
-    /// - `streamed`: The new streamed state of the signal. A streamed signal receives packets from a streaming server and forwards packets on the signal path. Setting the "Streamed" flag has no effect if the signal is local to the current Instance. Method returns OPENDAQ_IGNORED if that is the case.
+    /// - `streamed`: The new streamed state of the signal.
     ///
     /// Calls the openDAQ C function `daqSignal_setStreamed()`.
     pub fn set_streamed(&self, streamed: bool) -> Result<()> {
@@ -2919,7 +3061,8 @@ impl Tags {
         Ok(unsafe { crate::marshal::take_list::<String>(__value as *mut _, "daqTags_getList") }?)
     }
 
-    /// Queries the list of tags, creating an EvalValue expression from the `query` string. Returns true if the list of tags matches the query, false otherwise.
+    /// Queries the list of tags, creating an EvalValue expression from the `query` string.
+    /// Returns true if the list of tags matches the query, false otherwise.
     ///
     /// # Parameters
     /// - `query`: The query string. I.e. "tag1 || (tag2 && tag3)"
@@ -2939,9 +3082,6 @@ impl Tags {
 }
 
 impl UpdateParameters {
-    /// @ingroup opendaq_update_parameters
-    /// @addtogroup opendaq_update_parameters Factories
-    ///
     /// Calls the openDAQ C function `daqUpdateParameters_createUpdateParameters()`.
     pub fn new() -> Result<UpdateParameters> {
         let mut __obj: *mut sys::daqUpdateParameters = std::ptr::null_mut();
@@ -2963,6 +3103,19 @@ impl UpdateParameters {
         Ok(unsafe { crate::marshal::take_object::<DeviceUpdateOptions>(__options as *mut _) })
     }
 
+    /// Gets the removeUnusedDevices flag. When true, connected devices not mentioned in the loading config will be removed.
+    ///
+    /// # Parameters
+    /// - `remove`: The current value of the removeUnusedDevices flag.
+    ///
+    /// Calls the openDAQ C function `daqUpdateParameters_getRemoveUnusedDevices()`.
+    pub fn remove_unused_devices(&self) -> Result<bool> {
+        let mut __remove: u8 = 0;
+        let __code = unsafe { (crate::sys::api().daqUpdateParameters_getRemoveUnusedDevices)(self.as_raw() as *mut _, &mut __remove) };
+        check(__code, "daqUpdateParameters_getRemoveUnusedDevices")?;
+        Ok(__remove != 0)
+    }
+
     /// Sets the device update options object that allows for specifying how a device and its subdevices are to be updated.
     ///
     /// # Parameters
@@ -2972,6 +3125,18 @@ impl UpdateParameters {
     pub fn set_device_update_options(&self, options: &DeviceUpdateOptions) -> Result<()> {
         let __code = unsafe { (crate::sys::api().daqUpdateParameters_setDeviceUpdateOptions)(self.as_raw() as *mut _, options.as_raw() as *mut _) };
         check(__code, "daqUpdateParameters_setDeviceUpdateOptions")?;
+        Ok(())
+    }
+
+    /// Sets the removeUnusedDevices flag. When set to true, connected devices not mentioned in the loading config will be removed.
+    ///
+    /// # Parameters
+    /// - `mode`: The new value for the removeUnusedDevices flag.
+    ///
+    /// Calls the openDAQ C function `daqUpdateParameters_setRemoveUnusedDevices()`.
+    pub fn set_remove_unused_devices(&self, remove: bool) -> Result<()> {
+        let __code = unsafe { (crate::sys::api().daqUpdateParameters_setRemoveUnusedDevices)(self.as_raw() as *mut _, u8::from(remove)) };
+        check(__code, "daqUpdateParameters_setRemoveUnusedDevices")?;
         Ok(())
     }
 

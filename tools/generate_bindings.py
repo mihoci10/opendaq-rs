@@ -172,9 +172,9 @@ CONSTRUCTOR_NAME_OVERRIDES = {
     "daqSignalConfig_createSignalWithDescriptor": "with_descriptor",
 }
 
-# Parameters that accept a null pointer even though the C headers carry no
-# [defaultValue(nullptr)] annotation for them (the other bindings pass nil
-# there); marked optional so the Rust signature takes an Option.
+# Parameters that accept a null pointer although their C++ declaration gives
+# them no nullptr default (the other bindings pass nil there); marked optional
+# so the Rust signature takes an Option.
 OPTIONAL_PARAM_OVERRIDES = {
     "daqSignalConfig_createSignal": {"parent", "className"},
     "daqSignalConfig_createSignalWithDescriptor": {"parent", "className"},
@@ -182,6 +182,36 @@ OPTIONAL_PARAM_OVERRIDES = {
     "daqInputPortConfig_createInputPort": {"parent"},
     "daqContext_createContext": {"Scheduler", "moduleManager", "authenticationProvider"},
 }
+
+# The sender and argument types each event getter's event fires with, as
+# openDAQ's triggers pass them; the getter returns a TypedEvent whose handlers
+# take those types.  Every getter that returns an event needs an entry, and
+# the generator stops on one it does not know.  The context's core event has
+# no component for changes to the type manager, so its sender is optional.
+# openDAQ's C bindings lack PropertyMetadataReadArgs, so the metadata-read
+# events hand over their arguments untyped.
+TYPED_EVENTS = {
+    "daqComponent_getOnComponentCoreEvent": ("Component", "CoreEventArgs"),
+    "daqContext_getOnCoreEvent": ("Option<Component>", "CoreEventArgs"),
+    "daqMirroredSignalConfig_getOnSubscribeComplete": ("MirroredSignalConfig", "SubscriptionEventArgs"),
+    "daqMirroredSignalConfig_getOnUnsubscribeComplete": ("MirroredSignalConfig", "SubscriptionEventArgs"),
+    "daqPropertyBuilder_getOnPropertyValueRead": ("PropertyObject", "PropertyValueEventArgs"),
+    "daqPropertyBuilder_getOnPropertyValueWrite": ("PropertyObject", "PropertyValueEventArgs"),
+    "daqPropertyBuilder_getOnSelectionValuesRead": ("Property", "BaseObject"),
+    "daqPropertyBuilder_getOnSuggestedValuesRead": ("Property", "BaseObject"),
+    "daqPropertyInternal_getClassOnPropertyValueRead": ("PropertyObject", "PropertyValueEventArgs"),
+    "daqPropertyInternal_getClassOnPropertyValueWrite": ("PropertyObject", "PropertyValueEventArgs"),
+    "daqPropertyObject_getOnAnyPropertyValueRead": ("PropertyObject", "PropertyValueEventArgs"),
+    "daqPropertyObject_getOnAnyPropertyValueWrite": ("PropertyObject", "PropertyValueEventArgs"),
+    "daqPropertyObject_getOnEndUpdate": ("PropertyObject", "EndUpdateEventArgs"),
+    "daqPropertyObject_getOnPropertyValueRead": ("PropertyObject", "PropertyValueEventArgs"),
+    "daqPropertyObject_getOnPropertyValueWrite": ("PropertyObject", "PropertyValueEventArgs"),
+    "daqProperty_getOnPropertyValueRead": ("PropertyObject", "PropertyValueEventArgs"),
+    "daqProperty_getOnPropertyValueWrite": ("PropertyObject", "PropertyValueEventArgs"),
+    "daqProperty_getOnSelectionValuesRead": ("Property", "BaseObject"),
+    "daqProperty_getOnSuggestedValuesRead": ("Property", "BaseObject"),
+}
+typed_events_emitted: set[str] = set()
 
 RUST_KEYWORDS = {
     "as", "async", "await", "box", "break", "const", "continue", "crate", "dyn",
@@ -286,13 +316,23 @@ def doc_lines(text: str, indent: str = "") -> list[str]:
             in_code = True
             continue
 
+        if re.match(r"@(?:ingroup|addtogroup|defgroup)\b", stripped):
+            continue  # doxygen's own page structure
+        m = re.match(r"@(sub|subsub)section\s+(\S+)\s*(.*)", stripped)
+        if m:
+            heading = "#" if m.group(1) == "sub" else "##"
+            title = (m.group(3) or m.group(2)).rstrip(":")
+            desc += [("blank", ""), ("text", f"{heading} {title}"), ("blank", "")]
+            bucket, index = "desc", None
+            continue
+
         m = re.match(r"@param\b\s*(?:\[\s*([a-z, ]+?)\s*\])?\s*(\w+)\b\s*(.*)", stripped)
         if m:
             direction = (m.group(1) or "in").replace(" ", "")
             name, rest = camel_to_snake(m.group(2)), m.group(3).strip()
             if name == "self":
                 bucket, index = "skip", None
-            elif "out" in direction:
+            elif direction == "out":
                 returns_items.append([name, rest])
                 bucket, index = "ri", len(returns_items) - 1
             else:
@@ -340,6 +380,8 @@ def doc_lines(text: str, indent: str = "") -> list[str]:
 
     md: list[str] = []
     for kind, s in desc:
+        if kind == "blank" and (not md or md[-1] == ""):
+            continue
         md.append("" if kind == "blank" else s if kind in ("code", "fence") else _doc_clean(s))
     while md and md[-1] == "":
         md.pop()
@@ -594,7 +636,17 @@ def stub_body(ret: str) -> str:
     return "0"
 
 
-def emit_sys(model: Model) -> str:
+def read_opendaq_version(repo: Path) -> tuple[int, int, int]:
+    """The version the openDAQ checkout names in its opendaq_version file."""
+    text = (repo / "opendaq_version").read_text(encoding="utf-8").strip()
+    match = re.fullmatch(r"(\d+)\.(\d+)\.(\d+)", text)
+    if not match:
+        raise ValueError(f"unrecognized opendaq_version {text!r}")
+    major, minor, patch = (int(part) for part in match.groups())
+    return major, minor, patch
+
+
+def emit_sys(model: Model, version: tuple[int, int, int]) -> str:
     lines: list[str] = [
         HEADER,
         "#![allow(non_camel_case_types, non_snake_case, non_upper_case_globals, dead_code)]",
@@ -609,6 +661,11 @@ def emit_sys(model: Model) -> str:
     for name, rust in SCALAR_ALIASES.items():
         lines.append(f"pub type {name} = {rust};")
     lines.append("pub type daqBaseObject = c_void;")
+    lines.append("")
+    lines.append("/// The openDAQ version whose headers these bindings were generated from.  The")
+    lines.append("/// loader refuses libraries of another major.minor version, whose C functions")
+    lines.append("/// can differ in signature.")
+    lines.append(f"pub const OPENDAQ_VERSION: (u32, u32, u32) = {version};")
     lines.append("")
 
     lines.append("// --- Callback typedefs ---")
@@ -1017,6 +1074,16 @@ class Out:
                 self.kind = "dict_pairs"
                 self.rust_type = "Vec<(Value, Value)>"
             self.slot_type = "*mut sys::daqDict"
+        elif resolved == "daqEvent" and depth == 2:
+            typed = TYPED_EVENTS.get(function["name"])
+            if typed is None:
+                raise SystemExit(f"{function['name']} returns an event that TYPED_EVENTS does not list")
+            typed_events_emitted.add(function["name"])
+            sender, event_args = typed
+            self.kind = "typed_event"
+            self.rust_type = f"crate::TypedEvent<{sender}, {event_args}>"
+            self.iface = "Event"
+            self.slot_type = "*mut sys::daqEvent"
         elif resolved in model.opaque and depth == 2:
             if resolved in EXCLUDED_INTERFACES:
                 raise Skip(f"out-parameter of excluded interface {resolved}")
@@ -1098,6 +1165,8 @@ class Out:
             return f"unsafe {{ crate::marshal::take_object::<{self.iface}>(__{n} as *mut _) }}"
         if self.kind == "object_required":
             return f"unsafe {{ crate::marshal::require_object::<{self.iface}>(__{n} as *mut _, \"{op}\") }}?"
+        if self.kind == "typed_event":
+            return f"crate::TypedEvent::new(unsafe {{ crate::marshal::require_object::<Event>(__{n} as *mut _, \"{op}\") }}?)"
         if self.kind == "enum":
             return f"crate::marshal::enum_out({self.rust_type}::from_raw(__{n}), \"{op}\")?"
         if self.kind == "bool":
@@ -1356,7 +1425,8 @@ def emit_high_level(model: Model, output_dir: Path) -> None:
         parent_rust = "BaseObject" if parent_c == "daqBaseObject" else rust_interface_name(parent_c)
         module = modules[interface_module(model, c_name)]
 
-        module.extend(doc_lines(model.interface_docs.get(c_name, ""), ""))
+        docs = doc_lines(model.interface_docs.get(c_name, ""), "")
+        module.extend(docs + ["///"] if docs else [])
         module.append(f"/// Wrapper over the openDAQ `{c_name}` interface.")
         module.append("#[repr(transparent)]")
         module.append("#[derive(Clone, Debug)]")
@@ -1467,7 +1537,7 @@ def emit_high_level(model: Model, output_dir: Path) -> None:
     module_names = sorted(modules)
     for name in module_names:
         content = "\n".join(prelude + modules[name]) + "\n"
-        (generated_dir / f"{name}.rs").write_text(content, encoding="utf-8", newline="\n")
+        write_lf(generated_dir / f"{name}.rs", content)
 
     enum_names = sorted(
         EnumModel(n, t).rust_name for n, t in model.enums.items()
@@ -1481,13 +1551,24 @@ def emit_high_level(model: Model, output_dir: Path) -> None:
     mod_lines.append("")
     mod_lines.append("pub use crate::sys::{" + ", ".join(enum_names) + "};")
     mod_lines.append("")
-    (generated_dir / "mod.rs").write_text("\n".join(mod_lines), encoding="utf-8", newline="\n")
+    write_lf(generated_dir / "mod.rs", "\n".join(mod_lines))
+
+    stale = sorted(set(TYPED_EVENTS) - typed_events_emitted)
+    if stale:
+        raise SystemExit("TYPED_EVENTS lists event getters openDAQ does not have: " + ", ".join(stale))
 
     # Skip report.
     print(f"generated {len(model.functions)} C functions across {len(module_names)} modules")
     print(f"skipped {len(skips)} functions:")
     for name, reason in sorted(skips):
         print(f"  {name}: {reason}")
+
+
+def write_lf(path: Path, text: str) -> None:
+    """Write with LF line endings on every platform (Path.write_text only takes
+    newline= from Python 3.10)."""
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        f.write(text)
 
 
 # ---------------------------------------------------------------------------
@@ -1506,7 +1587,7 @@ def main() -> int:
 
     sys_dir = args.output_dir / "sys"
     sys_dir.mkdir(parents=True, exist_ok=True)
-    (sys_dir / "generated.rs").write_text(emit_sys(model), encoding="utf-8", newline="\n")
+    write_lf(sys_dir / "generated.rs", emit_sys(model, read_opendaq_version(args.opendaq_repo)))
 
     emit_high_level(model, args.output_dir)
     return 0

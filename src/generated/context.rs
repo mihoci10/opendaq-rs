@@ -13,14 +13,17 @@ use std::ffi::c_char;
 /// Represents a collection of ILoggerComponent "Logger Components" with multiple
 /// ILoggerSink "Logger Sinks" and a single ILoggerThreadPool "Logger Thread Pool"
 /// shared between components.
+///
 /// Logger is used to create, manage and maintain Logger Components associated with different parts of
 /// the openDAQ SDK. The Logger provides methods, allowing for components to be added and removed dynamically.
 /// The components added within the same Logger object should have unique names. Each newly added
 /// component inherits threshold log severity level from the Logger. Then this level can be changed
 /// independently per component. The set of sinks is initialized on the Logger object creation
 /// and cannot be changed after.
+///
 /// Additionally, Logger provides the ability to manage flushing policies for the added components,
 /// see `flushOnLevel` method.
+///
 /// Wrapper over the openDAQ `daqLogger` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -64,7 +67,9 @@ impl crate::value::FromDaqOwned for Logger {
     }
 }
 
-/// Loads all available modules in a implementation-defined manner. User can also side-load custom modules via `addModule` call.
+/// Loads all available modules in a implementation-defined manner.
+/// User can also side-load custom modules via `addModule` call.
+///
 /// Wrapper over the openDAQ `daqModuleManager` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -108,7 +113,9 @@ impl crate::value::FromDaqOwned for ModuleManager {
     }
 }
 
-/// A thread-pool scheduler that supports scheduling one-off functions as well as dependency graphs.
+/// A thread-pool scheduler that supports scheduling one-off functions as well as
+/// dependency graphs.
+///
 /// Wrapper over the openDAQ `daqScheduler` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -182,7 +189,8 @@ impl Logger {
         Ok(unsafe { crate::marshal::require_object::<Logger>(__obj as *mut _, "daqLogger_createLogger") }?)
     }
 
-    /// Triggers writing out the messages stored in temporary buffers for added components and sinks associated with the Logger object.
+    /// Triggers writing out the messages stored in temporary buffers for added components
+    /// and sinks associated with the Logger object.
     ///
     /// Calls the openDAQ C function `daqLogger_flush()`.
     pub fn flush(&self) -> Result<()> {
@@ -347,9 +355,10 @@ impl ModuleManager {
     }
 
     /// Returns a dictionary of module IDs and the respective public keys of their vendors.
+    /// Used to identify which authenticator/certificate was used to authenticate the module.
     ///
     /// # Returns
-    /// - `vendor_keys`: key (IString) - module ID, value (IString) - public vendor key Used to identify which authenticator/certificate was used to authenticate the module.
+    /// - `vendor_keys`: key (IString) - module ID, value (IString) - public vendor key
     ///
     /// Calls the openDAQ C function `daqModuleManager_getVendorKeys()`.
     pub fn vendor_keys(&self) -> Result<std::collections::HashMap<String, String>> {
@@ -360,12 +369,14 @@ impl ModuleManager {
     }
 
     /// Loads and adds a single module from the given absolute file system path.
+    /// This function should be used only after the default modules have been loaded using `loadModules`.
+    /// The specified path must exist and reference a file with the proper extension.
     ///
     /// # Parameters
     /// - `path`: The absolute path to the module file.
     ///
     /// # Returns
-    /// - `module`: The resulting loaded and added module object. This function should be used only after the default modules have been loaded using `loadModules`. The specified path must exist and reference a file with the proper extension.
+    /// - `module`: The resulting loaded and added module object.
     ///
     /// Calls the openDAQ C function `daqModuleManager_loadModule()`.
     pub fn load_module(&self, path: &str) -> Result<Option<Module>> {
@@ -376,7 +387,8 @@ impl ModuleManager {
         Ok(unsafe { crate::marshal::take_object::<Module>(__module as *mut _) })
     }
 
-    /// Loads all modules from the directory path specified during manager construction. The Context is passed to all loaded modules for internal use.
+    /// Loads all modules from the directory path specified during manager construction. The
+    /// Context is passed to all loaded modules for internal use.
     ///
     /// # Parameters
     /// - `context`: The Context containing the Logger, Scheduler, Property Object Class Manager and Module Manager
@@ -432,9 +444,10 @@ impl Scheduler {
     }
 
     /// Checks if the main loop is currently set.
+    /// This method does not gauarantee that the main loop is currently running, only that it has been set up.
     ///
     /// # Returns
-    /// - `is_set`: Returns `true` if the main loop is set and running. This method does not gauarantee that the main loop is currently running, only that it has been set up.
+    /// - `is_set`: Returns `true` if the main loop is set and running.
     ///
     /// Calls the openDAQ C function `daqScheduler_isMainLoopSet()`.
     pub fn is_main_loop_set(&self) -> Result<bool> {
@@ -458,9 +471,11 @@ impl Scheduler {
     }
 
     /// Starts and blocks the main event loop, executing scheduled tasks.
+    /// This method runs the main loop, processing all enqueued work (including repetitive tasks)
+    /// until stopMainLoop is called. Typically executed on the main thread or in a dedicated loop thread.
     ///
     /// # Parameters
-    /// - `loop_time`: The maximum time to block the loop, in milliseconds. This method runs the main loop, processing all enqueued work (including repetitive tasks) until stopMainLoop is called. Typically executed on the main thread or in a dedicated loop thread.
+    /// - `loop_time`: The maximum time to block the loop, in milliseconds.
     ///
     /// Calls the openDAQ C function `daqScheduler_runMainLoop()`.
     pub fn run_main_loop(&self) -> Result<()> {
@@ -470,9 +485,11 @@ impl Scheduler {
     }
 
     /// Starts and blocks the main event loop, executing scheduled tasks.
+    /// This method runs the main loop, processing all enqueued work (including repetitive tasks)
+    /// until stopMainLoop is called. Typically executed on the main thread or in a dedicated loop thread.
     ///
     /// # Parameters
-    /// - `loop_time`: The maximum time to block the loop, in milliseconds. This method runs the main loop, processing all enqueued work (including repetitive tasks) until stopMainLoop is called. Typically executed on the main thread or in a dedicated loop thread.
+    /// - `loop_time`: The maximum time to block the loop, in milliseconds.
     ///
     /// Calls the openDAQ C function `daqScheduler_runMainLoop()`.
     pub fn run_main_loop_with(&self, loop_time: usize) -> Result<()> {
@@ -482,6 +499,7 @@ impl Scheduler {
     }
 
     /// Executes a single iteration of the main loop, processing scheduled tasks.
+    ///
     /// This non-blocking method runs one iteration of the main loop, executing one-time tasks
     /// and advancing any repetitive tasks. Intended for cases where the main loop is polled manually,
     /// such as in GUI frameworks or embedded systems.
@@ -493,7 +511,9 @@ impl Scheduler {
         Ok(())
     }
 
-    /// Schedules the specified `work` function to run on the thread-pool. The call does not block but immediately returns an `awaitable` that represents the asynchronous execution. It can be waited upon and queried for status and result.
+    /// Schedules the specified `work` function to run on the thread-pool.
+    /// The call does not block but immediately returns an `awaitable` that represents
+    /// the asynchronous execution. It can be waited upon and queried for status and result.
     ///
     /// # Parameters
     /// - `function`: The function to schedule for execution.
@@ -512,7 +532,10 @@ impl Scheduler {
         Ok(unsafe { crate::marshal::take_object::<Awaitable>(__awaitable as *mut _) })
     }
 
-    /// Schedules the specified dependency `graph` to run on the thread-pool. The call does not block but immediately returns an `awaitable` that represents the asynchronous execution. It can be waited upon and queried for status and result. \<b\>Any exceptions that occur during the graph execution are silently ignored.\</b\>
+    /// Schedules the specified dependency `graph` to run on the thread-pool.
+    /// The call does not block but immediately returns an `awaitable` that represents
+    /// the asynchronous execution. It can be waited upon and queried for status and result.
+    /// \<b\>Any exceptions that occur during the graph execution are silently ignored.\</b\>
     ///
     /// # Parameters
     /// - `graph`: The dependency graph (acyclic directed graph) to schedule.
@@ -531,13 +554,16 @@ impl Scheduler {
         Ok(unsafe { crate::marshal::take_object::<Awaitable>(__awaitable as *mut _) })
     }
 
-    /// Schedules the specified work callback to run on the thread-pool. The call does not block.
+    /// Schedules the specified work callback to run on the thread-pool.
+    /// The call does not block.
+    /// Work is a lightweight callback that returns no value and accepts no procedure. It has less overhead than
+    /// function. The function does not return awaitable object.
     ///
     /// # Parameters
     /// - `work`: The function to schedule for execution.
     ///
     /// # Errors
-    /// - `OPENDAQ_ERR_SCHEDULER_STOPPED`: when the scheduler already stopped and is not accepting any more work. Work is a lightweight callback that returns no value and accepts no procedure. It has less overhead than function. The function does not return awaitable object.
+    /// - `OPENDAQ_ERR_SCHEDULER_STOPPED`: when the scheduler already stopped and is not accepting any more work.
     ///
     /// Calls the openDAQ C function `daqScheduler_scheduleWork()`.
     pub fn schedule_work(&self, work: &Work) -> Result<()> {
@@ -547,6 +573,7 @@ impl Scheduler {
     }
 
     /// Schedules a task to be executed by the main loop.
+    ///
     /// The provided work object is queued for execution during a call to either
     /// runMainLoop or runMainLoopIteration. This mechanism is commonly used
     /// to marshal tasks from background threads to the main loop thread.
@@ -561,7 +588,8 @@ impl Scheduler {
         Ok(())
     }
 
-    /// Cancels all outstanding work and waits for the remaining to complete. After this point the scheduler does not allow any new work or graphs for scheduling.
+    /// Cancels all outstanding work and waits for the remaining to complete.
+    /// After this point the scheduler does not allow any new work or graphs for scheduling.
     ///
     /// Calls the openDAQ C function `daqScheduler_stop()`.
     pub fn stop(&self) -> Result<()> {
@@ -571,6 +599,7 @@ impl Scheduler {
     }
 
     /// Signals the main loop to stop processing and return from runMainLoop.
+    ///
     /// This method unblocks the loop and requests graceful shutdown. It is typically called
     /// from another thread or in response to an application shutdown signal.
     /// Has no effect if the loop is not currently running.

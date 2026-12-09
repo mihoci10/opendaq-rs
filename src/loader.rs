@@ -82,6 +82,15 @@ pub enum LoadError {
     LibraryLoadFailed { library: PathBuf, reason: String },
     #[error("symbol {symbol} not found in any loaded openDAQ library")]
     MissingSymbol { symbol: String },
+    #[error(
+        "the openDAQ libraries in {dir} are version {found}, but this crate's bindings are for \
+         openDAQ {expected}.x; use libraries of that version, or the crate release made for {found}"
+    )]
+    VersionMismatch {
+        dir: PathBuf,
+        found: String,
+        expected: String,
+    },
     #[error("io error at {path}: {message}")]
     Io { path: PathBuf, message: String },
 }
@@ -293,7 +302,6 @@ pub fn native_library_directory() -> Result<PathBuf, LoadError> {
 /// from.  The `libloading::Library` handles are intentionally leaked by the
 /// caller: openDAQ libraries are not designed to be unloaded from a process.
 pub struct LoadedLibraries {
-    #[allow(dead_code)]
     pub directory: PathBuf,
     pub libraries: Vec<libloading::Library>,
 }
@@ -321,6 +329,27 @@ pub fn load_from(directory: &Path) -> Result<LoadedLibraries, LoadError> {
         directory: directory.to_path_buf(),
         libraries,
     })
+}
+
+/// Refuse libraries of another openDAQ major.minor version than the bindings
+/// were generated for: a minor release can change C functions' signatures,
+/// and calling one through the wrong signature is undefined behavior.
+pub fn check_version(loaded: &LoadedLibraries) -> Result<(), LoadError> {
+    let symbol = resolve_symbol(&loaded.libraries, b"daqOpenDaqGetVersion\0")?;
+    // Safety: openDAQ exports this function with exactly this C signature.
+    let get_version: unsafe extern "C" fn(*mut u32, *mut u32, *mut u32) =
+        unsafe { std::mem::transmute(symbol) };
+    let (mut major, mut minor, mut patch) = (0, 0, 0);
+    unsafe { get_version(&mut major, &mut minor, &mut patch) };
+    let (expected_major, expected_minor, _) = crate::sys::OPENDAQ_VERSION;
+    if (major, minor) != (expected_major, expected_minor) {
+        return Err(LoadError::VersionMismatch {
+            dir: loaded.directory.clone(),
+            found: format!("{major}.{minor}.{patch}"),
+            expected: format!("{expected_major}.{expected_minor}"),
+        });
+    }
+    Ok(())
 }
 
 /// Resolve `symbol` (a NUL-terminated name) against the loaded libraries,

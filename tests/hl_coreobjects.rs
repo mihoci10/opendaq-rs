@@ -6,14 +6,14 @@
 
 mod common;
 
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicI64, Ordering};
 use std::sync::Arc;
 
 use opendaq::{
     ArgumentInfo, AuthenticationProvider, CallableInfo, Coercer, CoreType, DataRule, DataRuleType,
-    DictObject, EndUpdateEventArgs, EvalValue, FunctionObject, ListObject, Property,
-    PropertyBuilder, PropertyEventType, PropertyObject, PropertyObjectClassBuilder,
-    PropertyValueEventArgs, Ratio, User, Validator, Value,
+    DictObject, EvalValue, EventArgs, FunctionObject, ListObject, Property, PropertyBuilder,
+    PropertyEventType, PropertyObject, PropertyObjectClassBuilder, PropertyValueEventArgs, Ratio,
+    User, Validator, Value,
 };
 
 #[test]
@@ -474,27 +474,31 @@ fn high_level_coreobjects_sparse_selection_property() -> opendaq::Result<()> {
 #[test]
 fn high_level_coreobjects_end_update_event() -> opendaq::Result<()> {
     let property_object = PropertyObject::new()?;
-    let event = property_object.on_end_update()?.expect("end-update event");
-    let update_ended = Arc::new(AtomicBool::new(false));
+    let event = property_object.on_end_update()?;
+    let update_ended = Arc::new(AtomicI64::new(0));
     event.subscribe({
         let update_ended = update_ended.clone();
-        move |_sender, args| {
-            // Read the updated-properties list off the typed event args
-            // before flagging completion.
-            let args = args
-                .expect("event args")
-                .cast::<EndUpdateEventArgs>()
-                .expect("EndUpdateEventArgs cast");
+        move |_object, args| {
             args.properties().expect("updated properties");
-            update_ended.store(true, Ordering::SeqCst);
+            update_ended.fetch_add(1, Ordering::SeqCst);
         }
     })?;
 
     property_object.begin_update()?;
     property_object.end_update()?;
-    assert!(
+    assert_eq!(
         update_ended.load(Ordering::SeqCst),
+        1,
         "property objects should emit the end-update event"
+    );
+
+    event
+        .as_event()
+        .trigger(&property_object, &EventArgs::new(0, "unrelated")?)?;
+    assert_eq!(
+        update_ended.load(Ordering::SeqCst),
+        1,
+        "a firing with arguments of another type should not reach a typed handler"
     );
     Ok(())
 }
