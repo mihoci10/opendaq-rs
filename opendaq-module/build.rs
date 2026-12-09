@@ -20,9 +20,18 @@ fn main() {
         .map(PathBuf::from)
         .unwrap_or_else(|_| sdk.join("lib"));
 
-    cc::Build::new()
-        .cpp(true)
-        .std("c++17")
+    let mut build = cc::Build::new();
+    build.cpp(true);
+    // Outside MSVC, openDAQ's factory macros rely on GNU comma elision
+    // (`, ##__VA_ARGS__`), which GCC turns off in strict ISO mode. CMake builds
+    // openDAQ and its modules as gnu++17 by default; do the same.
+    let standard = if build.get_compiler().is_like_msvc() {
+        "c++17"
+    } else {
+        "gnu++17"
+    };
+    build
+        .std(standard)
         .file("adapter/adapter.cpp")
         .include(sdk.join("include"))
         // The definitions openDAQ's CMake targets give every module.

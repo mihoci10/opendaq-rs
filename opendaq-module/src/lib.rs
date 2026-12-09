@@ -35,9 +35,9 @@ mod shared;
 #[doc(hidden)]
 pub use device::__register_device;
 pub use device::{DeviceImpl, DiscoveredDevice};
-pub use function_block::FunctionBlockImpl;
 #[doc(hidden)]
 pub use function_block::__register_function_block;
+pub use function_block::FunctionBlockImpl;
 pub use setup::{kind, ChannelHandle, ChannelSetup, DeviceSetup, FunctionBlockSetup, Setup};
 pub use shared::{Ctx, Handle, HandlerId};
 
