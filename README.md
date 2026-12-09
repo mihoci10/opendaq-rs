@@ -69,7 +69,7 @@ On an older system, build openDAQ from source and point `OPENDAQ_RUST_NATIVE_DIR
 
 ### Writing modules in Rust
 
-The [`opendaq-module`](./opendaq-module/) crate in this repository builds openDAQ modules whose function blocks and devices are written in Rust. Any openDAQ application can load them next to modules written in C++. Building one needs an openDAQ SDK and a C++ compiler; see its [README](./opendaq-module/README.md) and the `demo_module_host` example, which loads its demo module.
+The [`opendaq-module`](https://crates.io/crates/opendaq-module) crate builds openDAQ modules whose function blocks and devices are written in Rust. It is released together with this crate, with the same version. Any openDAQ application can load its modules next to modules written in C++. Building one needs an openDAQ SDK and a C++ compiler; see its [README](https://github.com/mihoci10/opendaq-rs/blob/main/opendaq-module/README.md) and the `demo_module_host` example, which loads its demo module.
 
 ## Some details
 

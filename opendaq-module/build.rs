@@ -12,6 +12,12 @@ fn main() {
     println!("cargo:rerun-if-env-changed=OPENDAQ_LINK_DIR");
     println!("cargo:rerun-if-changed=adapter/adapter.cpp");
     println!("cargo:rerun-if-changed=adapter/adapter.h");
+    println!("cargo:rerun-if-env-changed=DOCS_RS");
+
+    // docs.rs has no openDAQ SDK, and documenting the crate needs no adapter.
+    if std::env::var_os("DOCS_RS").is_some() {
+        return;
+    }
 
     let sdk = PathBuf::from(std::env::var("OPENDAQ_SDK_DIR").expect(
         "OPENDAQ_SDK_DIR must name an openDAQ SDK (the directory holding include/ and lib/)",

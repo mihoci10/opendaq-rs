@@ -1,19 +1,20 @@
 [package]
 name = "opendaq-module"
-version = "0.1.0"
-edition = "2021"
-rust-version = "1.88"
-authors = ["Miha Krajnc"]
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
 description = "Write openDAQ modules, with their function blocks and devices, in Rust"
-license = "MIT"
-repository = "https://github.com/mihoci10/opendaq-rs"
+license.workspace = true
+repository.workspace = true
+documentation = "https://docs.rs/opendaq-module"
 keywords = ["opendaq", "daq", "data-acquisition", "module", "bindings"]
 categories = ["api-bindings", "science", "hardware-support"]
 readme = "README.md"
 links = "opendaq_module_adapter"
 
 [dependencies]
-opendaq = { version = "0.2.0", path = ".." }
+opendaq.workspace = true
 
 [build-dependencies]
 cc = "1"

@@ -1,12 +1,16 @@
 # opendaq-module
 
+[![Crates.io](https://img.shields.io/crates/v/opendaq-module.svg)](https://crates.io/crates/opendaq-module)
+[![Documentation](https://docs.rs/opendaq-module/badge.svg)](https://docs.rs/opendaq-module)
+[![License](https://img.shields.io/crates/l/opendaq-module.svg)](https://github.com/mihoci10/opendaq-rs/blob/main/LICENSE)
+
 Write [openDAQ](https://opendaq.com/) modules, with their function blocks and devices, in Rust.
 
 A module built with this crate is an ordinary openDAQ module library. openDAQ applications load it the same way, whether they use openDAQ from C++, Python or Rust. Its function blocks and devices show up next to the ones written in C++.
 
 ## How it works
 
-openDAQ's components are C++ objects. Their base classes provide properties, serialization, events, component status and remote access. Rather than reimplement all of that, the crate compiles a small C++ adapter against the openDAQ SDK. The adapter subclasses openDAQ's module, function block, device and channel classes and forwards their hooks to Rust through a C ABI. The Rust side talks to openDAQ through the [`opendaq`](../) crate, loaded from the same openDAQ libraries the application already uses, so the process holds a single copy of openDAQ.
+openDAQ's components are C++ objects. Their base classes provide properties, serialization, events, component status and remote access. Rather than reimplement all of that, the crate compiles a small C++ adapter against the openDAQ SDK. The adapter subclasses openDAQ's module, function block, device and channel classes and forwards their hooks to Rust through a C ABI. The Rust side talks to openDAQ through the [`opendaq`](https://crates.io/crates/opendaq) crate, loaded from the same openDAQ libraries the application already uses, so the process holds a single copy of openDAQ.
 
 ## Requirements
 
@@ -65,9 +69,23 @@ A `Handle` and a device's acquisition thread keep the component alive only while
 
 ## Building
 
+A module is a `cdylib` crate that depends on this one:
+
+```toml
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+opendaq-module = "0.2"
+```
+
+Build it with `OPENDAQ_SDK_DIR` naming the SDK:
+
 ```bash
 OPENDAQ_SDK_DIR=/path/to/opendaq cargo build --release
 ```
+
+This crate and `opendaq` are released together, with the same version. Each minor version is made for one openDAQ minor version: 0.2.x for openDAQ 3.40.
 
 The module links against the SDK's `lib/` by default. Set `OPENDAQ_LINK_DIR` to link against the openDAQ libraries of the application that will load the module instead, for instance the folder of the `opendaq` Python package.
 
@@ -75,12 +93,12 @@ openDAQ loads a module only from a file named `*.module.<ext>`. Copy or link the
 
 ## The demo module
 
-[`examples/demo_module.rs`](examples/demo_module.rs) has one function block and one device:
+[`examples/demo_module.rs`](https://github.com/mihoci10/opendaq-rs/blob/main/opendaq-module/examples/demo_module.rs) has one function block and one device:
 
 - `RustGain` multiplies its input signal by its gain, set either as a factor (`Gain`) or in decibels (`GainDb`). Each property's write handler keeps the other in step.
 - `RustDemoDevice`, at `daq.rustdemo://device0`, generates a sine wave and a square wave on its `Sine` and `Square` channels. Each channel has `Frequency` and `Amplitude` properties, and refuses a frequency at or above half the sample rate. The device's `SampleRate` applies to both channels. Lowering it lowers any channel frequency that would no longer fit.
 
-The `opendaq` crate's [`demo_module_host`](../examples/demo_module_host.rs) example loads the module into an openDAQ instance and checks all of this:
+The `opendaq` crate's [`demo_module_host`](https://github.com/mihoci10/opendaq-rs/blob/main/examples/demo_module_host.rs) example loads the module into an openDAQ instance and checks all of this:
 - it adds the device and changes its properties
 - it checks that a write is refused
 - it adds the gain block to the device and compares the block's output with its input
@@ -94,7 +112,7 @@ OPENDAQ_RUST_NATIVE_DIR=/path/to/opendaq/lib cargo run --example demo_module_hos
 
 ## Limitations
 
-- Tested on macOS (arm64) with openDAQ 3.40.4. The adapter has Windows and Linux code paths, but neither platform has been tested yet.
+- Tested on macOS (arm64) and Linux (x64) with openDAQ 3.40.4. The adapter has Windows code paths, but Windows has not been tested yet.
 - The configuration object passed when a function block or device is created is ignored.
 - A refused write reaches a client as openDAQ's own "Failed to set property value" error. The handler's message is lost on the way: openDAQ wraps it in errors of its own, and its C API, which the `opendaq` crate uses, hands out only the outermost one.
 - Devices cannot have sub-devices, servers or streaming of their own.
