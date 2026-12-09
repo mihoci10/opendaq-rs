@@ -6,6 +6,7 @@ Made for openDAQ 3.40. The bindings are generated from the upstream openDAQ rele
 
 ### Breaking changes
 
+- The crate needs Rust 1.88 or newer, up from 1.77, for `libloading` 0.9 and `sha2` 0.11.
 - The loader refuses openDAQ libraries of another major or minor version than the bindings were generated for, with the new `LoadError::VersionMismatch`. This also applies to libraries named by `OPENDAQ_RUST_NATIVE_DIR`.
 - `ComponentPrivate::set_parent_active` takes an `on_update` argument, as openDAQ 3.40 does.
 - The downloaded Linux libraries need glibc 2.38 and the libstdc++ of GCC 13, as in Ubuntu 24.04 and Debian 13; on Ubuntu 22.04 or Debian 12, build openDAQ from source and point `OPENDAQ_RUST_NATIVE_DIR` at it. The reference function block module also needs X11, libudev and FreeType, and openDAQ skips it without them.
