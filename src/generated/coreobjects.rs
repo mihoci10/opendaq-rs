@@ -11,8 +11,11 @@ use crate::generated::*;
 use std::ffi::c_char;
 
 /// Provides the name and type of a single function/procedure argument
+///
 /// Usually part of a list of arguments in a Callable info object.
+///
 /// Argument info objects implement the Struct methods internally and are Core type `ctStruct`.
+///
 /// Wrapper over the openDAQ `daqArgumentInfo` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -56,7 +59,11 @@ impl crate::value::FromDaqOwned for ArgumentInfo {
     }
 }
 
-/// A class which is responsible for authenticating a user. The authentication is usually done by verifying the username and password. An authenticator implementation might use external services for achieving that. It might make a call to an external database, do a lookup to a json file with defined users or it might simply check the password against a hardcoded one.
+/// A class which is responsible for authenticating a user. The authentication is usually done by verifying
+/// the username and password. An authenticator implementation might use external services for achieving that. It might
+/// make a call to an external database, do a lookup to a json file with defined users or it might simply check the
+/// password against a hardcoded one.
+///
 /// Wrapper over the openDAQ `daqAuthenticationProvider` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -103,13 +110,16 @@ impl crate::value::FromDaqOwned for AuthenticationProvider {
 /// Represents boolean variable as `IBoolean` interface. Use this interface to wrap boolean
 /// variable when you need to add the variable to lists, dictionaries and other containers which
 /// accept `IBaseObject` interface.
+///
 /// Available factories:
 /// ```text
 /// // Creates a new Boolean. Throws exception if not successful.
 /// IBoolean* Boolean_Create(Bool value)
+///
 /// // Creates a new Boolean. Returns error code if not successful.
 /// ErrCode createBoolean(IBoolean** obj, Bool value)
 /// ```
+///
 /// Wrapper over the openDAQ `daqBoolean` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -153,11 +163,16 @@ impl crate::value::FromDaqOwned for BooleanObject {
     }
 }
 
-/// Provides information about the argument count and types, as well as the return type of Function/Procedure-type properties.
+/// Provides information about the argument count and types, as well as the return type of
+/// Function/Procedure-type properties.
+///
 /// A callable should be invoked with the parameter types specified in the `arguments` field, in the
 /// order listed.
+///
 /// A Procedure-type Property will not have a return type configured in its Callable info field.
+///
 /// Argument info objects implement the Struct methods internally and are Core type `ctStruct`.
+///
 /// Wrapper over the openDAQ `daqCallableInfo` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -202,13 +217,16 @@ impl crate::value::FromDaqOwned for CallableInfo {
 }
 
 /// Used by openDAQ properties to coerce a value to match the restrictions imposed by the Property.
+///
 /// Whenever a value is set to on a Property object, if the corresponding Property has a coercer configured, the value will
 /// be evaluated and modified to fit the restrictions imposed by the coercer. For example, a coercer can enforce lower-than,
 /// greater-than, equality, or other number relations on written values.
+///
 /// The coercion conditions are configured with an evaluation string when the coercer is constructed. The string constructs an
 /// Eval value that replaces any instance of the keyword "value" or "val" with the value being set. The result of the Eval
 /// value evaluation is the output of the `coerce` function call. For example, coercers created with the string
 /// "if(value \> 5, 5, value)" would enforce that the property value is always equal to or lower than 5.
+///
 /// Wrapper over the openDAQ `daqCoercer` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -252,117 +270,264 @@ impl crate::value::FromDaqOwned for Coercer {
     }
 }
 
-/// Arguments object that defines a Core event type, and provides a set of parameters specific to a given event type.
+/// Arguments object that defines a Core event type, and provides a set of parameters specific to a given
+/// event type.
+///
 /// Core events are triggered whenever a change in the openDAQ core structure happens. This includes changes to property values,
 /// addition/removal of child components, connecting signals to input ports and others. The event type can be identified
 /// via the event ID available within the CoreEventArgs object. Each event type has a set of predetermined parameters
 /// available in the `parameters` field of the arguments. These can be used by any openDAQ server, or other listener to
 /// react to changes within the core structure.
+///
 /// Notably, core events trigger only on components that are reachable from the root of the openDAQ tree. Actions such as
 /// adding properties during the creation of a function block will not trigger the event - only attaching the function block
 /// to the tree will. Subsequent modification of the function block's properties, however, will trigger events, as the
 /// function block is then reachable from the root.
+///
 /// The Core Event object can be obtained from the Context object created by the Instance that is available to any component
 /// within the openDAQ tree structure.
-/// @subsection opendaq_core_events_types Core event types
+///
+/// # Core event types
+///
 /// This section provides a list of core event types, when they are triggered, as well as their parameter content.
-/// @subsubsection opendaq_core_event_types_value_changed Property value changed
+///
+/// ## Property value changed
+///
 /// Event triggered whenever a value of a component's property is changed. It triggers after the PropertyObject's and Property's
 /// `onValueWriteEvent`, providing the value of the property after said events are finished processing.
+///
 /// The Property value changed core event does not trigger when updating a component via `update`, and when `beginUpdate` has been called.
+///
 /// The "owner" parameter is used to determine whether the change was triggered from within a nested object-type property of the
 /// sender component.
+///
 /// The parameters dictionary contains:
 /// - The Property object owner of the property under the key "Owner"
 /// - The name of the property as a string under the key "Name"
 /// - The new value of the property under the key "Value"
 /// - The relative path to the property owner from the sender component under the key "Path".
+///
 /// The "Path" parameter is used for object-type properties where it represents the path to the property through child Property objects.
 /// Eg. the path to the "MyInt" property of child object-type property named "Child1" on a component would be "Child1". In the case of
 /// deeper nesting of object-type properties (if "Child1" had another object-type property named "Child2") the path would be as follows:
 /// "Child1.Child2.MyInt".
+///
 /// The ID of the event is 0, and the event name is "PropertyValueChanged".
-/// @subsubsection opendaq_core_event_types_update_end Property object update end
+///
+/// ## Property object update end
+///
 /// Event triggered whenever a property object finishes updating - at the end of the `update` call, or when `endUpdate` is called.
+///
 /// The "owner" parameter is used to determine whether the update end event was triggered from within a nested object-type property of the
 /// sender component.
+///
 /// The parameters dictionary contains:
 /// - The Property object owner of the property under the key "Owner"
 /// - The dictionary of updated properties under the key "UpdatedProperties". The dictionary has the string names
 /// of properties as key, and base object values as values.
 /// - The relative path to the property owner from the sender component under the key "Path".
+///
 /// The "Path" parameter is used for object-type properties where it represents the path to the property through child Property objects.
 /// Eg. the path to the "MyInt" property of child object-type property named "Child1" on a component would be "Child1". In the case of
 /// deeper nesting of object-type properties (if "Child1" had another object-type property named "Child2") the path would be as follows:
 /// "Child1.Child2.MyInt".
+///
 /// The ID of the event is 10, and the event name is "PropertyObjectUpdateEnd".
-/// @subsubsection opendaq_core_event_types_property_added_removed Property added/removed
+///
+/// ## Property added/removed
+///
 /// The Property added and Property removed events are triggered whenever a property is added/removed from a component.
+///
 /// The "owner" parameter is used to determine whether the addition/removal was triggered from within a nested object-type
 /// property of the sender component.
+///
 /// The "added" event contains the following parameters:
 /// - The Property object owner of the property under the key "Owner"
 /// - The added property as a Property object under the key "Property"
 /// - The relative path to the property owner from the sender component under the key "Path".
+///
 /// The "removed" event contains the following parameters:
 /// - The Property object owner of the property under the key "Owner"
 /// - The name of the property as a string under the key "Name"
 /// - The relative path to the property owner from the sender component under the key "Path".
+///
 /// The "Path" parameter is used for object-type properties where it represents the path to the property through child Property objects.
 /// Eg. the path to the "MyInt" property of child object-type property named "Child1" on a component would be "Child1". In the case of
 /// deeper nesting of object-type properties (if "Child1" had another object-type property named "Child2") the path would be as follows:
 /// "Child1.Child2.MyInt".
+///
 /// The ID of the Property added event is 20, and the event name is "PropertyAdded".
 /// The ID of the Property removed event is 30, and the event name is "PropertyRemoved".
-/// @subsubsection opendaq_core_event_types_component_added_removed Component added/removed
+///
+/// ## Component added/removed
+///
 /// The Component added/removed events are triggered whenever a new component is attached or detached from
 /// the openDAQ component tree. The event is only triggered when the added/removed component can be
 /// reached from the root of the tree. Eg. when creating a new function block, no event will be triggered
 /// except for when the entire function block subtree is attached to the main tree.
+///
 /// The sender of the event is always the parent component of the added/removed child.
+///
 /// The "added" event contains the following parameters:
 /// - The added component under the key "Component"
+///
 /// The "removed" event contains the following parameters:
 /// - The local ID of the property as a string under the key "Id"
+///
 /// The ID of the Property added event is 40, and the event name is "ComponentAdded".
 /// The ID of the Property removed event is 50, and the event name is "ComponentRemoved".
-/// @subsubsection opendaq_core_event_types_signal_conn_disc Signal connected/disconnected
+///
+/// ## Signal connected/disconnected
+///
 /// Triggered whenever a signal is connected to- or disconnected from an input port.
+///
 /// The sender of the event is the input port.
+///
 /// The "connected" event contains the following parameters:
 /// - The connected signal under the key "Signal"
+///
 /// The "disconnected" event has no parameters.
+///
 /// The ID of the connected event is 60, and the event name is "SignalConnected".
 /// The ID of the disconnected event is 70, and the event name is "SignalDisconnected".
-/// @subsubsection opendaq_core_event_types_data_desc Data descriptor changed
+///
+/// ## Data descriptor changed
+///
 /// Triggered whenever the data descriptor of a signal changes.
+///
 /// The sender of the event is the signal.
+///
 /// The event contains the following parameters:
 /// - The new data descriptor under the key "DataDescriptor"
+///
 /// The ID of the connected event is 80, and the event name is "DataDescriptorChanged".
-/// @subsubsection opendaq_core_event_types_component_update_end Component updated end
+///
+/// ## Component updated end
+///
 /// Event triggered whenever a component finishes updating - at the end of the `update` call.
+///
 /// The event has no arguments. When called, the component should be checked for changes.
+///
 /// The ID of the event is 90, and the event name is "ComponentUpdateEnd".
-/// @subsubsection opendaq_core_event_types_component_modified Attribute changed
+///
+/// ## Attribute changed
+///
 /// Event triggered when an internal attribute of a component has been changed. Eg. when the "Active" state of the
 /// component is modified.
+///
 /// The event has no preset parameters, but instead contains dictionary key-value pairs where the key corresponds to
 /// the name of the modified attribute, and the value to its new value.
+///
 /// The Attribute changed event payload always has a "AttributeName" key entry in the dictionary, containing the
 /// name of the changed attribute.
+///
 /// The payload then contains another entry using the "AttributeName" value as the key. That entry contains
 /// the new value of the attribute.
+///
 /// Currently the following attribute names can be present in the Attribute changed event payload:
+///
 /// - Signal: "DomainSignal", "RelatedSignals", "Public"
 /// - Component: "Active", "Name", "Description", "Visible"
+///
 /// For the "Active" attribute, the payload contains additional entries depending on the cause of the change:
 /// - "Active": the new effective active state of the component (always present)
 /// - "LocalActive": present when the component's own active state was changed directly by the user
 /// - "ParentActive": present when the active state changed due to a parent component's active state change
 ///
+/// The ID of the event is 100, and the event name is "AttributeChanged".
+///
+/// ## Tags changed
+///
+/// Triggered when a tag of the sender component was added or removed.
+///
+/// The event contains the following parameters:
+/// - The list of tags (list of string) under the key "Tags"
+///
+/// The ID of the connected event is 110, and the event name is "TagsChanged".
+///
+/// ## Component status changed
+///
+/// Triggered whenever a component's status changes (excluding device's connection statuses).
+///
+/// The sender of the event is the component.
+///
+/// The event contains the following parameters:
+/// - The new status value encapsulated within an Enumeration object as a value and the status name as a key
+/// - The new status message under the key "Message"
+///
+/// The ID of the event is 120, and the event name is "StatusChanged".
+///
+/// ## Type added/removed
+///
+/// Triggered whenever a new "Type" is added to- or removed from the Type manager. Eg. when a new Struct or Enumeration type is
+/// created and added.
+///
+/// The sender of the above event types is always an empty Component pointer.
+///
+/// The "TypeAdded" event contains the following parameters:
+/// - The newly added type under the key "Type"
+///
+/// The ID of the event is 130, and the event name is "TypeAdded".
+///
+/// The "TypeRemoved" event contains the following parameters:
+/// - The name of the removed type under the key "TypeName"
+///
+/// The ID of the event is 140, and the event name is "TypeRemoved".
+///
+/// ## Device domain changed
+///
+/// Triggered whenever the "Domain" of a device changes.
+///
+/// The sender of the above event types is the device of which domain changed.
+///
+/// The "DeviceDomainChanged" event contains the following parameters:
+/// - The device domain under the key "DeviceDomain"
+///
+/// The ID of the event is 150, and the event name is "DeviceDomainChanged".
+///
+/// ## Device locked state changed
+///
+/// Triggered whenever the device is locked or unlocked.
+///
+/// The sender of the event is the device of which locked state changed.
+///
+/// The event contains the following parameters:
+/// - The new locked state Bool value under the key "IsLocked" (always present).
+///
+/// The ID of the event is 160, and the event name is "DeviceLockStateChanged".
+///
+/// ## Device connection status changed
+///
+/// Triggered whenever connection status of a device changes.
+///
+/// The sender of the event is the device of which connection status changed.
+///
+/// The event contains the following parameters:
+/// - The changed status name string under the key "StatusName"
+/// - The new status value encapsulated within an Enumeration object under the key "StatusValue". The possible values:
+/// "Connected" - connection just established or restored, "Reconnecting" - connection lost, "Unrecoverable" - reconnection
+/// is not possible, "Removed" - connection removed (typically when corresponding streaming source is removed)
+/// - The connection string associated with connection under the key "ConnectionString"
+/// - The integer value specifying the type of particular connection which status changed (0 - Unknown, 1 - Configuration, 2 - Streaming,
+/// 3 - ConfigurationAndStreaming) under the key "ProtocolType"
+/// - The Streaming object associated with connection under the key "StreamingObject", the parameter is nullptr if connection
+/// is of configuration type or the corresponding streaming connection has been removed
+/// - The new status message under the key "Message", the parameter is nullptr if the corresponding connection has been removed
+///
+/// The ID of the event is 170, and the event name is "ConnectionStatusChanged".
+///
+/// # Muting core events
+///
+/// Components, as previously mentioned, do not trigger core events until they are connected to the root of the
+/// openDAQ tree. This is achieved through internal methods that enable/disable the triggers recursively. By default,
+/// each component will not trigger any events - the triggers must be manually enabled. The SDK does this whenever
+/// a component is added as a child of a parent, if the parent's core triggers are enabled. When done so, the triggers
+/// are enabled recursively for the entirety of the subtree. A converse function can be used to instead recursively
+/// mute the events.
+///
 /// # Notes
-/// The native streaming server sends an RPC notification for the "Active" attribute change only when both "Active" and "LocalActive" are present in the payload (i.e. the change was triggered locally, not propagated from a parent). The ID of the event is 100, and the event name is "AttributeChanged". @subsubsection opendaq_core_event_types_tags_changed Tags changed Triggered when a tag of the sender component was added or removed. The event contains the following parameters: - The list of tags (list of string) under the key "Tags" The ID of the connected event is 110, and the event name is "TagsChanged". @subsubsection opendaq_core_event_types_component_status Component status changed Triggered whenever a component's status changes (excluding device's connection statuses). The sender of the event is the component. The event contains the following parameters: - The new status value encapsulated within an Enumeration object as a value and the status name as a key - The new status message under the key "Message" The ID of the event is 120, and the event name is "StatusChanged". @subsubsection opendaq_core_event_types_type_added Type added/removed Triggered whenever a new "Type" is added to- or removed from the Type manager. Eg. when a new Struct or Enumeration type is created and added. The sender of the above event types is always an empty Component pointer. The "TypeAdded" event contains the following parameters: - The newly added type under the key "Type" The ID of the event is 130, and the event name is "TypeAdded". The "TypeRemoved" event contains the following parameters: - The name of the removed type under the key "TypeName" The ID of the event is 140, and the event name is "TypeRemoved". @subsubsection opendaq_core_event_types_domain_changed Device domain changed Triggered whenever the "Domain" of a device changes. The sender of the above event types is the device of which domain changed. The "DeviceDomainChanged" event contains the following parameters: - The device domain under the key "DeviceDomain" The ID of the event is 150, and the event name is "DeviceDomainChanged". @subsubsection opendaq_core_event_types_device_connection_status Device connection status changed Triggered whenever connection status of a device changes. The sender of the event is the device of which connection status changed. The event contains the following parameters: - The changed status name string under the key "StatusName" - The new status value encapsulated within an Enumeration object under the key "StatusValue". The possible values: "Connected" - connection just established or restored, "Reconnecting" - connection lost, "Unrecoverable" - reconnection is not possible, "Removed" - connection removed (typically when corresponding streaming source is removed) - The connection string associated with connection under the key "ConnectionString" - The integer value specifying the type of particular connection which status changed (0 - Unknown, 1 - Configuration, 2 - Streaming, 3 - ConfigurationAndStreaming) under the key "ProtocolType" - The Streaming object associated with connection under the key "StreamingObject", the parameter is nullptr if connection is of configuration type or the corresponding streaming connection has been removed - The new status message under the key "Message", the parameter is nullptr if the corresponding connection has been removed The ID of the event is 170, and the event name is "ConnectionStatusChanged". @subsection opendaq_core_event_muting Muting core events Components, as previously mentioned, do not trigger core events until they are connected to the root of the openDAQ tree. This is achieved through internal methods that enable/disable the triggers recursively. By default, each component will not trigger any events - the triggers must be manually enabled. The SDK does this whenever a component is added as a child of a parent, if the parent's core triggers are enabled. When done so, the triggers are enabled recursively for the entirety of the subtree. A converse function can be used to instead recursively mute the events.
+/// The native streaming server sends an RPC notification for the "Active" attribute change only when both "Active" and "LocalActive" are present in the payload (i.e. the change was triggered locally, not propagated from a parent).
+///
 /// Wrapper over the openDAQ `daqCoreEventArgs` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -407,6 +572,7 @@ impl crate::value::FromDaqOwned for CoreEventArgs {
 }
 
 /// Represents a collection of key/value pairs.
+///
 /// Wrapper over the openDAQ `daqDict` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -493,18 +659,23 @@ impl crate::value::FromDaqOwned for EndUpdateEventArgs {
     }
 }
 
-/// Enumerations are immutable objects that encapsulate a value within a predefined set of named integral constants. These constants are predefined in an Enumeration type with the same name as the Enumeration.
+/// Enumerations are immutable objects that encapsulate a value within a predefined set of named integral constants.
+/// These constants are predefined in an Enumeration type with the same name as the Enumeration.
+///
 /// The Enumeration types are stored within a Type Manager. In any given Instance of openDAQ, a single Type Manager should
 /// exist that is part of its Context.
+///
 /// When creating an Enumeration object, the Type Manager is used to validate the given enumerator value name against the
 /// Enumeration type stored within the Manager. If no type with the given Enumeration name is currently stored,
 /// construction of the Enumeration object will fail. Similarly, if the provided enumerator value name is not part of
 /// the Enumeration type, the construction of the Enumeration object will also fail.
+///
 /// Since the Enumerations objects are immutable the value of an existing Enumeration object cannot be modified.
 /// However, the Enumeration object encapsulated by a smart pointer of the corresponding type can be replaced
 /// with a newly created one. This replacement is accomplished using the assignment operator with the right
 /// operand being a constant string literal containing the enumerator value name valid for the Enumeration type
 /// of the original Enumeration object.
+///
 /// Wrapper over the openDAQ `daqEnumeration` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -549,8 +720,10 @@ impl crate::value::FromDaqOwned for Enumeration {
 }
 
 /// Dynamic expression evaluator
+///
 /// Provides dynamic evaluation of expressions. Expression is passed as an argument to a
 /// factory function. Expression is evaluated at runtime when result value is requested.
+///
 /// Wrapper over the openDAQ `daqEvalValue` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -594,8 +767,6 @@ impl crate::value::FromDaqOwned for EvalValue {
     }
 }
 
-/// @ingroup types_events
-/// @defgroup types_event Event
 /// Wrapper over the openDAQ `daqEvent` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -724,13 +895,16 @@ impl crate::value::FromDaqOwned for FunctionObject {
 /// Represents int number as `IInteger` interface. Use this interface to wrap integer
 /// variable when you need to add the number to lists, dictionaries and other containers which
 /// accept `IBaseObject` and derived interfaces.
+///
 /// Available factories:
 /// ```text
 /// // Creates a new Integer. Throws exception if not successful.
 /// IInteger* Integer_Create(Int value)
+///
 /// // Creates a new IntObject. Returns error code if not successful.
 /// ErrCode createInteger(IInteger** obj, Int value)
 /// ```
+///
 /// Wrapper over the openDAQ `daqInteger` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -775,6 +949,7 @@ impl crate::value::FromDaqOwned for IntegerObject {
 }
 
 /// Represents a heterogeneous collection of objects that can be individually accessed by index.
+///
 /// Wrapper over the openDAQ `daqList` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -819,6 +994,7 @@ impl crate::value::FromDaqOwned for ListObject {
 }
 
 /// Interface for lock guard objects.
+///
 /// Wrapper over the openDAQ `daqLockGuard` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -902,8 +1078,10 @@ impl crate::value::FromDaqOwned for Mutex {
 }
 
 /// Represents either a float or an int number.
+///
 /// Number is used if data type of the number is not strictly defined, i.e.
 /// it can accept a float or an int.
+///
 /// Wrapper over the openDAQ `daqNumber` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -948,11 +1126,14 @@ impl crate::value::FromDaqOwned for NumberObject {
 }
 
 /// An ownable object can have IPropertyObject as the owner.
+///
 /// An object can declare itself ownable. When a parent object that supports a concept of ownership
 /// calls the` setOwner` method, it becomes the owner of the object. It's up to the object's implementation
 /// to decide what actions should it forward to the owner.
+///
 /// For example, a property object that is a child of another property object will look up property values
 /// in their owner's dictionary if the property is not set locally.
+///
 /// Wrapper over the openDAQ `daqOwnable` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -996,7 +1177,10 @@ impl crate::value::FromDaqOwned for Ownable {
     }
 }
 
-/// A class which is responsible for managing permissions on an object level. Given a user's group, it is possible to restrict or allow read, write and execute permissions for each object. It is also possible to specify if permissions are inherited from parent object
+/// A class which is responsible for managing permissions on an object level. Given a user's group,
+/// it is possible to restrict or allow read, write and execute permissions for each object. It is also
+/// possible to specify if permissions are inherited from parent object
+///
 /// Wrapper over the openDAQ `daqPermissionManager` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -1041,6 +1225,7 @@ impl crate::value::FromDaqOwned for PermissionManager {
 }
 
 /// Internal PermissionManager interface. It should be used only in openDAQ core implementation files.
+///
 /// Wrapper over the openDAQ `daqPermissionManagerInternal` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -1084,7 +1269,10 @@ impl crate::value::FromDaqOwned for PermissionManagerInternal {
     }
 }
 
-/// A class which is responsible for creating a permission mask. This is a collection of Permission values which are allowed or denied for a given group id. Permission mask is defined as a 64-bit integer, where each bit corespond to a specific permission defined by Permission enum.
+/// A class which is responsible for creating a permission mask. This is a collection of Permission
+/// values which are allowed or denied for a given group id. Permission mask is defined as a 64-bit integer,
+/// where each bit corespond to a specific permission defined by Permission enum.
+///
 /// Wrapper over the openDAQ `daqPermissionMaskBuilder` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -1128,7 +1316,9 @@ impl crate::value::FromDaqOwned for PermissionMaskBuilder {
     }
 }
 
-/// A class which describes a permission configuration for openDAQ object.A configuration object can be constructed using the permission builder class.
+/// A class which describes a permission configuration for openDAQ object.A configuration object
+/// can be constructed using the permission builder class.
+///
 /// Wrapper over the openDAQ `daqPermissions` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -1172,7 +1362,10 @@ impl crate::value::FromDaqOwned for Permissions {
     }
 }
 
-/// A class which is responsible for assigning permissions to a property object. Permisison builder can specify allowed and denied permissions for each group. It can also inherit or overwrite premissions from parent objects.
+/// A class which is responsible for assigning permissions to a property object.
+/// Permisison builder can specify allowed and denied permissions for each group. It can
+/// also inherit or overwrite premissions from parent objects.
+///
 /// Wrapper over the openDAQ `daqPermissionsBuilder` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -1217,6 +1410,7 @@ impl crate::value::FromDaqOwned for PermissionsBuilder {
 }
 
 /// Internal Permissions interface. It should be used only in openDAQ core implementation files.
+///
 /// Wrapper over the openDAQ `daqPermissionsInternal` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -1299,21 +1493,29 @@ impl crate::value::FromDaqOwned for Procedure {
     }
 }
 
-/// Defines a set of metadata that describes the values held by a Property object stored under the key equal to the property's name.
+/// Defines a set of metadata that describes the values held by a Property object stored
+/// under the key equal to the property's name.
+///
 /// A property can be added to a Property object or a Property object class. Once added to either, the
 /// Property is frozen and can no longer be changed. Adding a Property to a Property object allows for
 /// its corresponding value to be get/set. Similarly, when a Property object is created using a Property
 /// object class to which a Property was added, corresponding values can be get/set.
+///
 /// When retrieving a Property from a Property object, the returned Property is bound to the Property object.
 /// Property metadata fields can reference another Property/Value of the bound Property object. Most Property
 /// fields can contain an EvalValue that is evaluated once the corresponding Property field's getter is called.
 /// For more information on using EvalValues and binding Properties, see the below section "EvalValue fields and
 /// Property binding".
+///
 /// Below we define the types of fields available and highlight some special property types, and what fields
 /// are expected for a specific type of property.
+///
 /// Generally, the mandatory fields of a Property are Name, Value type, and Default value.
-/// @subsection objects_property_fields Property metadata fields
+///
+/// # Property metadata fields
+///
 /// A Property can define the following fields:
+///
 /// - \<b\>Name:\</b\> The name of the property. Within a Property object or Property object class, no two properties
 /// can have the same name. A Property value is linked to a Property via its name.
 /// - \<b\>Value type:\</b\> The type of the corresponding Property value stored in a Property object. The Default
@@ -1357,95 +1559,130 @@ impl crate::value::FromDaqOwned for Procedure {
 /// reference to the Property object and allows for overriding the written value.
 /// - \<b\>On property value read:\</b\> Event triggered when the corresponding Property value is read. Contains a reference
 /// to the Property object and allows for overriding the read value.
-/// @subsection objects_property_binding EvalValue fields and Property binding
+///
+/// # EvalValue fields and Property binding
+///
 /// Properties that are retrieved from a Property object are bound to that Property object. This allows for a Property
 /// metadata field to access other Properties and their corresponding values of the Property object. Most fields of a
 /// Property can be configured with an EvalValue. The EvalValue is evaluated when the property field is retrieved, allowing
 /// for its evaluated value to change depending on the state of the Property object.
+///
 /// In an EvalValue expression, other Property object Properties can be referenced with the "%" symbol, while their
 /// Property values can be referenced with "$". For example, setting the Visible field to be:
 /// `EvalValue(If($showProp == 1))` results in the property being visible only if the Property value of "showProp"
 /// is set to 1.
-/// @subsection objects_property_selection Selection properties
+///
+/// # Selection properties
+///
 /// Selection properties are those that have the Selection values field configured with either a
 /// list, or dictionary, and its Value type must be Integer. The values of the list/dictionary
 /// match the Item type of the property, while the keys of the dictionary must be integers.
 /// (matching the Value type).
+///
 /// The Property value of a selection property represents the index or key used to retrieve the
 /// Selection value from the list/dictionary. As such, the values written to the corresponding
 /// Property value are always integers, but the selected value can be of any type.
+///
 /// To obtain the selected value, we get the corresponding Property value, and use it as the
 /// index/key to obtain the value from our list/dictionary of selection values. Alternatively,
 /// the Property object provides a Selection property getter method that automaticlly performs
 /// the above steps.
+///
 /// Selection properties must have a default value.
-/// @subsection objects_property_function Function/Procedure properties
+///
+/// # Function/Procedure properties
+///
 /// Function properties have the Value type Function or Procedure. Functions are callable methods
 /// that have an optional return type, while procedures do not return anything. The property
 /// value of a Function/Procedure property is a callable object.
+///
 /// To determine the parameter count and types, as well as the return type, the Callable info
 /// field must be configured. Callable info contains a list of argument types that need to
 /// be passed as arguments when invoking the callable object. If the Property is a Function,
 /// the Callable info field also contains the type of the variable returned by the function.
+///
 /// Importantly, Function and Procedure type properties are currently not accessible through the
 /// OPC UA layer. Thus, they will not appear on connected-to devices.
+///
 /// Function and Procedure type properties cannot have a default value.
-/// @subsection objects_property_reference Reference properties
+///
+/// # Reference properties
+///
 /// Reference properties have the Referenced property field configured. The Referenced property
 /// contains a pointer to another Property that is part of the same Property object. On such
 /// properties, all Property field getters except for the Name, Is referenced, Referenced
 /// property, Value type, Key type, and Item type return the metadata fields of the referenced
 /// Property. Similarly, the Property object value getters and setters get/set the value of the
 /// referenced property.
+///
 /// The Referenced property field is configured with an EvalValue that most often switches
 /// between different properties depending on the value of another property. For example the
 /// `EvalValue` string "switch($switchProp, 0, %prop1, 1, %prop2)" reads the value of the
 /// property named "switchProp" and references the property named "prop1" if the value is 0. If
 /// the value is 1, it references "prop2" instead.
+///
 /// A Property can be referenced by only one Property within a Property object.
+///
 /// Reference properties can only have the Name and Referenced property fields configured. Their
 /// Value type is always undefined.
-/// @subsection objects_property_object_type Object-type properties
+///
+/// # Object-type properties
+///
 /// Object type properties have the Value type Object. These kinds of properties allow for
 /// Properties to be grouped and represented in a hierarchy of nested Property objects. A value
 /// of an object-type Property can only be a base Property object. Objects such as Devices or
 /// Function blocks that are descendants of the Property object class cannot be set as the
 /// Property value.
+///
 /// Object type properties can only have their Name, Description and Default value configured,
 /// where the Default value is mandatory.
+///
 /// Object properties, as all other Property types get frozen once added to a Property
 /// Object. The notable exception is that locally, the object (default value) is cloned and cached.
 /// When the Property value of the Object-type Property is read, the cloned object is returned instead
 /// of the default value. This cloned object is not frozen, allowing for the any Properties of
 /// the child Property Object to be modified. The same behaviour is applied when a Property Object
 /// is created from a Property Object Class - all Object-type properties of the class are cloned.
+///
 /// Notably, a object-type property cannot be replaced via `set property value` (unless using
 /// `set protected property value`), but calling `clear property value` will call `clear property value`
 /// on all of the object's properties. `clear property value` cannot be called of the object-type
 /// property is read-only.
-/// @subsection objects_property_containers Container-type properties
+///
+/// # Container-type properties
+///
 /// Container type properties have the Value type List or Dictionary and must be homogeneous -
 /// they can only have the keys and values of the same type. Their Key and Item types are
 /// configured to match that of the Property's Default value. Any new Property value must
 /// adhere to the original key and item type.
+///
 /// Containers cannot contain Object-type values, Container-type values (List, Dictionary),
 /// or Function-type values. Same applies for they Key type of dictionary objects.
+///
 /// Importantly, Container-type properties cannot have empty default values as of now. If the
 /// default values are empty, the Key and Item type deduction will not work properly,
 /// evaluating the types to be undefined.
+///
 /// Container properties must have a default value.
-/// @subsection objects_property_numbers Numerical properties
+///
+/// # Numerical properties
+///
 /// Numerical properties represent numbers. Their values can be either Integers or Floating
 /// point numbers, depending on the configured Value type. Numerical properties can have
 /// the Min and Max value fields configured to limit the range of values accepted.
+///
 /// Additionally, Numerical properties they can have a list of Suggested values, indicating the
 /// expected values for the Property. Note that the Property system does not enforce that a
 /// Property value matches a number in the list of Suggested values.
+///
 /// Numerical properties must have a default value.
-/// @subsection objects_property_structs Struct properties
+///
+/// # Struct properties
+///
 /// Struct properties represent structures of pre-defined key-value pairs. A Structure property
 /// has Value type `ctStruct`. It stores the Structure type of the Struct given as the default value.
 /// New Struct values must have the same Struct type as the default.
+///
 /// Wrapper over the openDAQ `daqProperty` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -1489,13 +1726,18 @@ impl crate::value::FromDaqOwned for Property {
     }
 }
 
-/// The builder interface of Properties. Allows for construction of Properties through the `build` method.
+/// The builder interface of Properties. Allows for construction of Properties through the `build`
+/// method.
+///
 /// Contains setters for the Property fields. The setters take as parameters openDAQ objects, even if
 /// the value must always evaluate to, for example, a boolean. This allows for EvalValue objects to be
 /// set instead of a static value.
+///
 /// The EvalValue objects can evaluate to Boolean, String, List, Unit, and Property types. and can thus be
 /// used when such types are expected from the getters.
+///
 /// The Property can be built by calling the `build` method.
+///
 /// Wrapper over the openDAQ `daqPropertyBuilder` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -1539,8 +1781,6 @@ impl crate::value::FromDaqOwned for PropertyBuilder {
     }
 }
 
-/// @ingroup objects_property
-/// @addtogroup objects_property_obj PropertyInternal
 /// Wrapper over the openDAQ `daqPropertyInternal` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -1585,25 +1825,32 @@ impl crate::value::FromDaqOwned for PropertyInternal {
 }
 
 /// A container of Properties and their corresponding Property values.
+///
 /// The Property object acts as a container of properties that can be inherited from a specified Property object class,
 /// or added to the Property object after its creation. The property names must be unique within any given Property object,
 /// as no duplicates are allowed.
+///
 /// The Property object class name is specified when constructing the Property object, and the class itself is obtained from
 /// the Type manager, which, at that point, must already contain a class with the specified name.
+///
 /// Each Property defines a set of metadata, specifying what value type it represents, as well as additional information that
 /// is used when displaying a user interface, such as whether a Property is visible, or read-only. The Property can
 /// also limit the set of valid values by specifying a minimum/maximum value, or validation/coercion expressions.
+///
 /// In addition to properties, a Property object holds a dictionary of Property values, where the key is a Property's name,
 /// and the value is the current Property value. When setting the value of a property, the value is written into the said dictionary.
 /// Correspondingly, when reading the value of a property, it is read from the dictionary as well. If the value is not present in
 /// the dictionary, the default value of the Property is read instead.
+///
 /// Property values must match the Value, Item, and Key type of the corresponding Property. If the Property expects an integer type,
 /// only objects of which core type is equal to ctInt can be written to said Property. The Item type represents the type of items
 /// expected in lists and dictionaries (when the value type is ctList or ctDict), while the Key type represents the type of keys
 /// expected in a dictionary (when the value type is ctDict). Notable, when the Property expects object type values, only other
 /// base Property objects can be written to said property. Any classes that inherit the Property object class are not valid Property
 /// values.
+///
 /// Property objects can be frozen. When frozen, their set of Properties and Property values can no longer be modified.
+///
 /// Wrapper over the openDAQ `daqPropertyObject` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -1648,16 +1895,21 @@ impl crate::value::FromDaqOwned for PropertyObject {
 }
 
 /// Container of properties that can be used as a base class when instantiating a Property object.
+///
 /// A Property object class is defined via a name and a list of properties. For a Property object to be
 /// created, using a class as its base, a class must be added to the Type manager.
+///
 /// The name of the class must be unique within a given Type manager instance. The name of the Class
 /// is used when choosing a template class for a Property object, as well as to define a class hierarchy.
 /// A class with the Parent name configured will inherit the properties of the class with said name.
+///
 /// The properties of a Property object class are, by default, sorted in insertion order. The order can,
 /// however, be overridden by specifying a Property object order - a list containing the names of properties.
 /// If specified, when retrieving the list of properties, they will be in the provided order.
+///
 /// All Property object class objects are created as Property object class builder objects that allow for
 /// customization and building of the class.
+///
 /// Wrapper over the openDAQ `daqPropertyObjectClass` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -1701,9 +1953,12 @@ impl crate::value::FromDaqOwned for PropertyObjectClass {
     }
 }
 
-/// The builder interface of Property object classes. Allows for their modification and building of Property object classes.
+/// The builder interface of Property object classes. Allows for their modification and building of
+/// Property object classes.
+///
 /// The configuration interface allows for modifying the list of properties, the class's name, parent, and the
 /// sorting order of properties. To build the Class, the `build` method is used.
+///
 /// Wrapper over the openDAQ `daqPropertyObjectClassBuilder` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -1747,8 +2002,6 @@ impl crate::value::FromDaqOwned for PropertyObjectClassBuilder {
     }
 }
 
-/// @ingroup objects_property_object
-/// @addtogroup objects_property_object_class PropertyObjectClassInternal
 /// Wrapper over the openDAQ `daqPropertyObjectClassInternal` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -1792,8 +2045,6 @@ impl crate::value::FromDaqOwned for PropertyObjectClassInternal {
     }
 }
 
-/// @ingroup objects_property_object
-/// @addtogroup objects_property_object_obj PropertyObjectInternal
 /// Wrapper over the openDAQ `daqPropertyObjectInternal` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -1838,6 +2089,7 @@ impl crate::value::FromDaqOwned for PropertyObjectInternal {
 }
 
 /// Provides protected access that allows changing read-only property values of a Property object.
+///
 /// Wrapper over the openDAQ `daqPropertyObjectProtected` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -1923,14 +2175,18 @@ impl crate::value::FromDaqOwned for PropertyValueEventArgs {
 /// Represents rational number as `IRatio` interface. Use this interface to wrap
 /// rational number when you need to add the number to lists, dictionaries and
 /// other containers which accept `IBaseObject` and derived interfaces.
+///
 /// Rational numbers are defined as numerator / denominator.
+///
 /// Available factories:
 /// ```text
 /// // Creates a new Ratio object. Throws exception if not successful.
 /// IRatio* Ratio_Create(Int numerator, Int denominator)
+///
 /// // Creates a new Ratio object. Returns error code if not successful.
 /// ErrCode createRatio(IRatio** obj, Int numerator, Int denominator)
 /// ```
+///
 /// Wrapper over the openDAQ `daqRatio` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -1974,11 +2230,16 @@ impl crate::value::FromDaqOwned for RatioObject {
     }
 }
 
-/// Search filter that can be passed as an optional parameter to search functions to filter out unwanted results. Allows for recursive searches.
+/// Search filter that can be passed as an optional parameter to search functions to filter
+/// out unwanted results. Allows for recursive searches.
+///
 /// Each filter defines an "accepts object" and "visit children" function.
+///
 /// Accepts object defines whether or not the object being evaluated as part of a search method should be included
 /// in the resulting output.
+///
 /// Visit children defines whether or not the children of said object should be traversed during a recursive search.
+///
 /// Wrapper over the openDAQ `daqSearchFilter` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -2025,17 +2286,22 @@ impl crate::value::FromDaqOwned for SearchFilter {
 /// Represents string variable as `IString` interface. Use this interface to wrap string
 /// variable when you need to add the variable to lists, dictionaries and other containers which
 /// accept `IBaseObject` and derived interfaces.
+///
 /// Available factories:
 /// ```text
 /// // Creates a new String object. Throws exception if not successful.
 /// IString* String_Create(ConstCharPtr value)
+///
 /// // Creates a new String object with predefined length. Returns error code if not successful.
 /// ErrCode createString(IString** obj, ConstCharPtr value)
+///
 /// // Creates a new String object with predefined length. Throws exception if not successful.
 /// IString* StringN_Create(ConstCharPtr data, SizeT length)
+///
 /// // Creates a new String object. Returns error code if not successful.
 /// ErrCode createStringN(IString** obj, ConstCharPtr data, SizeT length)
 /// ```
+///
 /// Wrapper over the openDAQ `daqString` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -2079,23 +2345,31 @@ impl crate::value::FromDaqOwned for StringObject {
     }
 }
 
-/// Structs are immutable objects that contain a set of key-value pairs. The key, as well as the types of each associated value for each struct are defined in advance within a Struct type that has the same name as the Struct.
+/// Structs are immutable objects that contain a set of key-value pairs. The key, as well as the types of each
+/// associated value for each struct are defined in advance within a Struct type that has the same name as the Struct.
+///
 /// The Struct types are stored within a Type manager. In any given instance of openDAQ, a single Type manager should
 /// exist that is part of its Context.
+///
 /// When creating a Struct, the Type manager is used to validate the given dictionary of keys and values against the
 /// Struct type stored within the manager. If no type with the given Struct name is currently stored, a default type
 /// is created using the Struct field names and values as its parameters. When creating a Struct, fields that are part
 /// of the Struct type can be omitted. If so, they will be replaced by either `null` or, if provided by the Struct type,
 /// the default value of the field.
+///
 /// In the case that a field name is present that is not part of the struct type, or if the value type of the field does
 /// not match, construction of the Struct will fail.
+///
 /// NOTE: Field values of fields with the Core type `ctUndefined` can hold any value, regardless of its type.
+///
 /// Structs are an openDAQ core type (ctStruct). Several objects in openDAQ such as an Unit, or DataDescriptor are Structs,
 /// allowing for access to their fields through Struct methods. Such objects are, by definiton, immutable - their fields
 /// cannot be modified. In order to change the value of a Struct-type object, a new Struct must be created.
+///
 /// A Struct can only have fields of Core type: `ctBool`, `ctInt`, `ctFloat`, `ctString`, `ctList`, `ctDict`, `ctRatio`, `ctComplexNumber`,
 /// `ctStruct`, or `ctUndefined`. Additionally, all Container types (`ctList`, `ctDict`) should only have values of the aforementioned
 /// types.
+///
 /// Wrapper over the openDAQ `daqStruct` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -2139,18 +2413,23 @@ impl crate::value::FromDaqOwned for Struct {
     }
 }
 
-/// Struct types define the fields (names and value types, as well as optional default values) of Structs with a name matching that of the Struct type.
+/// Struct types define the fields (names and value types, as well as optional default values) of Structs with a name
+/// matching that of the Struct type.
+///
 /// A Struct type contains a String-type name, a list of field names (list of Strings), a list of field types (list of Type objects),
 /// and an optional list of Default values (list of Base objects). The Struct types should be added to the Type manager to be used
 /// for Struct validation on creation. Alternatively, if a Struct is created with no matching Struct type in the manager, a default
 /// Struct type is created based on the field names and types of the Created struct. Said Struct type is then added to the manager.
+///
 /// The field types are a list of Type objects. These determine the types of values that should be used to fill in the corresponding
 /// field value. The Type objects at the moment available in openDAQ are Simple types and Struct types. When adding any field other
 /// than a Struct type, the Simple type corresponding to the Core type of the value should be created. When adding Struct fields, a
 /// Struct type should be added to the field types.
+///
 /// A Struct can only have fields of Core type: `ctBool`, `ctInt`, `ctFloat`, `ctString`, `ctList`, `ctDict`, `ctRatio`, `ctComplexNumber`,
 /// `ctStruct`, or `ctUndefined`. Additionally, all Container types (`ctList`, `ctDict`) should only have values of the aforementioned
 /// types.
+///
 /// Wrapper over the openDAQ `daqStructType` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -2194,10 +2473,13 @@ impl crate::value::FromDaqOwned for StructType {
     }
 }
 
-/// The base object type that is inherited by all Types (eg. Struct type, Simple type, Property object class) in openDAQ.
+/// The base object type that is inherited by all Types (eg. Struct type, Simple type, Property object class)
+/// in openDAQ.
+///
 /// Types are used for the construction of objects that are require validation/have pre-defined fields such as
 /// Structs and Property objects. Types should be inserted into the Type manager to be used by different parts
 /// of the SDK.
+///
 /// Wrapper over the openDAQ `daqType` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -2241,13 +2523,18 @@ impl crate::value::FromDaqOwned for Type {
     }
 }
 
-/// Container for Type objects. The Type manager is used when creating certain types of objects (eg. Structs and Property object classes). The Types stored within the manager contain pre-defined fields, as well as constraints specifying how objects should look.
+/// Container for Type objects. The Type manager is used when creating certain types of objects
+/// (eg. Structs and Property object classes). The Types stored within the manager contain pre-defined fields,
+/// as well as constraints specifying how objects should look.
+///
 /// The currently available types in openDAQ that should be added to the Type manager are the Struct type
 /// and the Property object class. The former is used to validate Structs when they are created, while the latter
 /// contains pre-defined properties that are added to Property objects on construction.
+///
 /// When adding a Property object class to the manager, they can form inheritance chains with one-another.
 /// Thus, a parent of a given class must be added to the manager before any of its children. Likewise, a class
 /// cannot be removed before its children are removed.
+///
 /// Wrapper over the openDAQ `daqTypeManager` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -2291,14 +2578,19 @@ impl crate::value::FromDaqOwned for TypeManager {
     }
 }
 
-/// Describes a measurement unit with IDs as defined in \<a href="https://unece.org/trade/cefact/UNLOCODE-Download"\>Codes for Units of Measurement used in International Trade\</a\>.
+/// Describes a measurement unit with IDs as defined in
+/// \<a href="https://unece.org/trade/cefact/UNLOCODE-Download"\>Codes for Units of Measurement used in International Trade\</a\>.
+///
 /// Unit objects implement the Struct methods internally and are Core type `ctStruct`.
-/// @subsection unit_components Unit components
+///
+/// # Unit components
+///
 /// - ID: The unit ID as defined in \<a href="https://unece.org/trade/cefact/UNLOCODE-Download"\>Codes for Units of Measurement used in International Trade\</a\>.
 /// Should be set to -1 if the unit ID is not available.
 /// - Symbol: The symbol of the unit, i.e. "m/s". It is mandatory and must be set before the Unit object is frozen.
 /// - Name: The full name of the unit, i.e. "meters per second". The unit's name is optional.
 /// - Quantity: The quantity represented by the unit, i.e. "Velocity". The unit's quantity is optional.
+///
 /// Wrapper over the openDAQ `daqUnit` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -2342,7 +2634,9 @@ impl crate::value::FromDaqOwned for Unit {
     }
 }
 
-/// Builder component of Unit objects. Contains setter methods to configure the Unit parameters, and a `build` method that builds the Unit object.
+/// Builder component of Unit objects. Contains setter methods to configure the Unit parameters, and a
+/// `build` method that builds the Unit object.
+///
 /// Wrapper over the openDAQ `daqUnitBuilder` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -2386,7 +2680,9 @@ impl crate::value::FromDaqOwned for UnitBuilder {
     }
 }
 
-/// An immutable structure which describes an openDAQ user. It holds username, password as a hash string and a list of groups assigned to the user.
+/// An immutable structure which describes an openDAQ user. It holds username, password as a hash string
+/// and a list of groups assigned to the user.
+///
 /// Wrapper over the openDAQ `daqUser` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -2431,6 +2727,7 @@ impl crate::value::FromDaqOwned for User {
 }
 
 /// Internal User interface. It should be used only in openDAQ core implementation files.
+///
 /// Wrapper over the openDAQ `daqUserInternal` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -2475,13 +2772,16 @@ impl crate::value::FromDaqOwned for UserInternal {
 }
 
 /// Used by openDAQ properties to validate whether a value fits the value restrictions of the Property.
+///
 /// Whenever a value is set to on a Property object, if the corresponding Property has a validator configured, the value will
 /// be validated, throwing a validation error, if the value is not compliant with the validation restrictions. For example,
 /// a validator can check the written value for lower-than, greater-than, equality, or other number relations.
+///
 /// The validation conditions are configured with an evaluation string when the validator is constructed. The string constructs an
 /// Eval value that replaces any instance of the keyword "value" or "val" with the value being set. The result of the Eval
 /// value evaluation is the output of the `validate` function call. For example, validators created with the string
 /// "value == 5" would reject any value that is not equal to 5.
+///
 /// Wrapper over the openDAQ `daqValidator` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -2572,10 +2872,15 @@ impl ArgumentInfo {
         Ok(unsafe { crate::marshal::require_object::<ArgumentInfo>(__obj as *mut _, "daqArgumentInfo_createListArgumentInfo") }?)
     }
 
-    /// Gets the item type of list/dict-type Argument Info objects. The item type specifies the type of values in the list or dictionary arguments.
+    /// Gets the item type of list/dict-type Argument Info objects. The item type specifies the
+    /// type of values in the list or dictionary arguments.
+    /// In list-type Argument Info, the type of each item corresponds to the item type.
+    ///
+    /// In dict-type Argument Info, the type of each value in the \<key, value\> pairing corresponds to the
+    /// item type.
     ///
     /// # Returns
-    /// - `item_type`: The item type of the list/dictionary argument. In list-type Argument Info, the type of each item corresponds to the item type. In dict-type Argument Info, the type of each value in the \<key, value\> pairing corresponds to the item type.
+    /// - `item_type`: The item type of the list/dictionary argument.
     ///
     /// Calls the openDAQ C function `daqArgumentInfo_getItemType()`.
     pub fn item_type(&self) -> Result<CoreType> {
@@ -2585,7 +2890,8 @@ impl ArgumentInfo {
         Ok(crate::marshal::enum_out(CoreType::from_raw(__item_type), "daqArgumentInfo_getItemType")?)
     }
 
-    /// Gets the key type of dict-type Argument Info objects. The item type specifies the type of keys in dictionary arguments.
+    /// Gets the key type of dict-type Argument Info objects. The item type specifies the type of
+    /// keys in dictionary arguments.
     ///
     /// # Returns
     /// - `key_type`: The key type of the dictionary argument.
@@ -2612,9 +2918,12 @@ impl ArgumentInfo {
     }
 
     /// Gets the core type of the argument.
+    /// Dictionary, List and Object types should be avoided in public function/procedure callable objects
+    /// as their key, item, or base interface type cannot be determined without internal knowledge
+    /// of the function/procedure.
     ///
     /// # Returns
-    /// - `type`: The type of the argument. Dictionary, List and Object types should be avoided in public function/procedure callable objects as their key, item, or base interface type cannot be determined without internal knowledge of the function/procedure.
+    /// - `type`: The type of the argument.
     ///
     /// Calls the openDAQ C function `daqArgumentInfo_getType()`.
     pub fn type_(&self) -> Result<CoreType> {
@@ -2627,7 +2936,8 @@ impl ArgumentInfo {
 }
 
 impl AuthenticationProvider {
-    /// Authenticate user using username and password. If authentication is successful, a User instance is returned. Otherwise an exception is thrown.
+    /// Authenticate user using username and password. If authentication is successful, a User instance is returned.
+    /// Otherwise an exception is thrown.
     ///
     /// # Parameters
     /// - `username`: The username.
@@ -2728,7 +3038,8 @@ impl AuthenticationProvider {
         Ok(unsafe { crate::marshal::take_object::<User>(__user_out as *mut _) })
     }
 
-    /// Returns true if anonymous authentication is allowed. When anonymous authentication is enabled, user can connect to the server without providing username or password.
+    /// Returns true if anonymous authentication is allowed. When anonymous authentication is enabled, user can connect
+    /// to the server without providing username or password.
     ///
     /// # Parameters
     /// - `allowed_out`: \[out\] True if anonymous authentication is allowed.
@@ -2753,12 +3064,13 @@ impl BooleanObject {
     }
 
     /// Compares stored boolean value to the boolean parameter.
+    /// Call this method to directly compare the object to the boolean parameter.
     ///
     /// # Parameters
     /// - `value`: Value for comparison.
     ///
     /// # Returns
-    /// - `equal`: The result of the comparison. Call this method to directly compare the object to the boolean parameter.
+    /// - `equal`: The result of the comparison.
     ///
     /// Calls the openDAQ C function `daqBoolean_equalsValue()`.
     pub fn equals_value(&self, value: bool) -> Result<bool> {
@@ -2769,9 +3081,10 @@ impl BooleanObject {
     }
 
     /// Gets a boolean value stored in the object.
+    /// Call this method to extract the boolean value that is stored in the object.
     ///
     /// # Returns
-    /// OPENDAQ_SUCCESS if succeeded, error code otherwise. Call this method to extract the boolean value that is stored in the object.
+    /// OPENDAQ_SUCCESS if succeeded, error code otherwise.
     /// - `value`: Stored boolean value.
     ///
     /// Calls the openDAQ C function `daqBoolean_getValue()`.
@@ -2827,7 +3140,8 @@ impl CallableInfo {
         Ok(crate::marshal::enum_out(CoreType::from_raw(__type_), "daqCallableInfo_getReturnType")?)
     }
 
-    /// A flag indicating if function is marked as const. A const function promises not to modify the state of the device or any other objects under the openDAQ instance.
+    /// A flag indicating if function is marked as const. A const function promises not to modify the state
+    /// of the device or any other objects under the openDAQ instance.
     ///
     /// # Returns
     /// - `const_flag`: a flag indicating if the function is marked as const or not.
@@ -2923,11 +3237,12 @@ impl CoreEventArgs {
     }
 
     /// Creates Core event args that are passed as argument when a property is added to a component.
+    /// The ID of the event is 20, and the event name is "PropertyAdded".
     ///
     /// # Parameters
     /// - `prop_owner`: The property object that owns the added property.
     /// - `prop`: The property that was added.
-    /// - `path`: The relative path to the property owner from the sender component. Used for object-type properties. Eg. "child1.child2". Does not include the Component id and property name. The ID of the event is 20, and the event name is "PropertyAdded".
+    /// - `path`: The relative path to the property owner from the sender component. Used for object-type properties. Eg. "child1.child2". Does not include the Component id and property name.
     ///
     /// Calls the openDAQ C function `daqCoreEventArgs_createCoreEventArgsPropertyAdded()`.
     pub fn property_added(prop_owner: &PropertyObject, prop: &Property, path: &str) -> Result<CoreEventArgs> {
@@ -2939,11 +3254,13 @@ impl CoreEventArgs {
     }
 
     /// Creates Core event args that are passed as argument when a property object is finished updating.
+    /// A property object finished updating when `endUpdate` is called, or at the end of the `update` call.
+    /// The ID of the event is 10, and the event name is "PropertyObjectUpdateEnd".
     ///
     /// # Parameters
     /// - `prop_owner`: The property object that was updated.
     /// - `updated_properties`: The dictionary of updated properties. Contains the name (string) of a property as key, and the new value (base object) as the dictionary value.
-    /// - `path`: The relative path to the property owner from the sender component. Used for object-type properties. Eg. "child1.child2". Does not include the Component id. A property object finished updating when `endUpdate` is called, or at the end of the `update` call. The ID of the event is 10, and the event name is "PropertyObjectUpdateEnd".
+    /// - `path`: The relative path to the property owner from the sender component. Used for object-type properties. Eg. "child1.child2". Does not include the Component id.
     ///
     /// Calls the openDAQ C function `daqCoreEventArgs_createCoreEventArgsPropertyObjectUpdateEnd()`.
     pub fn property_object_update_end(prop_owner: &PropertyObject, updated_properties: impl Into<Value>, path: &str) -> Result<CoreEventArgs> {
@@ -2956,11 +3273,12 @@ impl CoreEventArgs {
     }
 
     /// Creates Core event args that property order of a component is changed.
+    /// The ID of the event is 190, and the event name is "PropertyOrderChanged".
     ///
     /// # Parameters
     /// - `prop_owner`: The property object that owns the properties whose order was changed.
     /// - `property_order`: The list of property names in the new order.
-    /// - `path`: The relative path to the property owner from the sender component. Used for object-type properties. Eg. "child1.child2". The ID of the event is 190, and the event name is "PropertyOrderChanged".
+    /// - `path`: The relative path to the property owner from the sender component. Used for object-type properties. Eg. "child1.child2".
     ///
     /// Calls the openDAQ C function `daqCoreEventArgs_createCoreEventArgsPropertyOrderChanged()`.
     pub fn property_order_changed(prop_owner: &PropertyObject, property_order: impl Into<Value>, path: &str) -> Result<CoreEventArgs> {
@@ -2973,11 +3291,12 @@ impl CoreEventArgs {
     }
 
     /// Creates Core event args that are passed as argument when a property is removed from a component.
+    /// The ID of the event is 30, and the event name is "PropertyRemoved".
     ///
     /// # Parameters
     /// - `prop_owner`: The property object that owned the removed property.
     /// - `prop_name`: The name of the property that was removed.
-    /// - `path`: The relative path to the property owner from the sender component. Used for object-type properties. Eg. "child1.child2". Does not include the Component id and property name. The ID of the event is 30, and the event name is "PropertyRemoved".
+    /// - `path`: The relative path to the property owner from the sender component. Used for object-type properties. Eg. "child1.child2". Does not include the Component id and property name.
     ///
     /// Calls the openDAQ C function `daqCoreEventArgs_createCoreEventArgsPropertyRemoved()`.
     pub fn property_removed(prop_owner: &PropertyObject, prop_name: &str, path: &str) -> Result<CoreEventArgs> {
@@ -2990,12 +3309,13 @@ impl CoreEventArgs {
     }
 
     /// Creates Core event args that are passed as argument when a property value of a component is changed.
+    /// The ID of the event is 0, and the event name is "PropertyValueChanged".
     ///
     /// # Parameters
     /// - `prop_owner`: The property object that owns the changed property.
     /// - `prop_name`: The name of the property of which value was changed.
     /// - `value`: The new value of the property.
-    /// - `path`: The relative path to the property owner from the sender component. Used for object-type properties. Eg. "child1.child2". Does not include the Component id and property name. The ID of the event is 0, and the event name is "PropertyValueChanged".
+    /// - `path`: The relative path to the property owner from the sender component. Used for object-type properties. Eg. "child1.child2". Does not include the Component id and property name.
     ///
     /// Calls the openDAQ C function `daqCoreEventArgs_createCoreEventArgsPropertyValueChanged()`.
     pub fn property_value_changed(prop_owner: &PropertyObject, prop_name: &str, value: impl Into<Value>, path: &str) -> Result<CoreEventArgs> {
@@ -3009,9 +3329,10 @@ impl CoreEventArgs {
     }
 
     /// Creates Core event args that are passed as argument when a type is added to the type manager.
+    /// The ID of the event is 130, and the event name is "TypeAdded".
     ///
     /// # Parameters
-    /// - `type`: The type that was added. The ID of the event is 130, and the event name is "TypeAdded".
+    /// - `type`: The type that was added.
     ///
     /// Calls the openDAQ C function `daqCoreEventArgs_createCoreEventArgsTypeAdded()`.
     pub fn type_added(type_: &Type) -> Result<CoreEventArgs> {
@@ -3022,9 +3343,10 @@ impl CoreEventArgs {
     }
 
     /// Creates Core event args that are passed as argument when a type is removed from the type manager.
+    /// The ID of the event is 140, and the event name is "TypeRemoved".
     ///
     /// # Parameters
-    /// - `type_name`: The name of the removed type The ID of the event is 140, and the event name is "TypeRemoved".
+    /// - `type_name`: The name of the removed type
     ///
     /// Calls the openDAQ C function `daqCoreEventArgs_createCoreEventArgsTypeRemoved()`.
     pub fn type_removed(type_name: &str) -> Result<CoreEventArgs> {
@@ -3077,9 +3399,10 @@ impl DictObject {
     }
 
     /// Deletes the element with the specified key.
+    /// If the client needs the element deleted, it should use `removeAt` method.
     ///
     /// # Parameters
-    /// - `key`: The key of the element to delete. If the client needs the element deleted, it should use `removeAt` method.
+    /// - `key`: The key of the element to delete.
     ///
     /// Calls the openDAQ C function `daqDict_deleteItem()`.
     pub fn delete_item(&self, key: impl Into<Value>) -> Result<()> {
@@ -3090,12 +3413,14 @@ impl DictObject {
     }
 
     /// Gets the element with the specified key.
+    /// The reference count of the element that is retrieved is incremented. The client is
+    /// responsible for calling `releaseRef` when the element is no longer needed.
     ///
     /// # Parameters
     /// - `key`: The key of the element to get.
     ///
     /// # Returns
-    /// - `value`: The element with the specified key. The reference count of the element that is retrieved is incremented. The client is responsible for calling `releaseRef` when the element is no longer needed.
+    /// - `value`: The element with the specified key.
     ///
     /// Calls the openDAQ C function `daqDict_get()`.
     pub fn get(&self, key: impl Into<Value>) -> Result<Value> {
@@ -3120,9 +3445,12 @@ impl DictObject {
     }
 
     /// Gets the list of all keys in the dictionary.
+    /// The order of the keys is not defined.
+    ///
+    /// The client is responsible for calling `releaseRef` when the list is no longer needed.
     ///
     /// # Returns
-    /// - `keys`: The list of the keys. The order of the keys is not defined. The client is responsible for calling `releaseRef` when the list is no longer needed.
+    /// - `keys`: The list of the keys.
     ///
     /// Calls the openDAQ C function `daqDict_getKeyList()`.
     pub fn key_list(&self) -> Result<Vec<Value>> {
@@ -3133,9 +3461,12 @@ impl DictObject {
     }
 
     /// Gets the iterable interface of the keys.
+    /// The Iterable interface enables iteration through the keys.
+    ///
+    /// The client is responsible for calling `releaseRef` when the interface is no longer needed.
     ///
     /// # Returns
-    /// - `iterable`: The iterable interface of the keys. The Iterable interface enables iteration through the keys. The client is responsible for calling `releaseRef` when the interface is no longer needed.
+    /// - `iterable`: The iterable interface of the keys.
     ///
     /// Calls the openDAQ C function `daqDict_getKeys()`.
     pub fn keys(&self) -> Result<Option<Iterable>> {
@@ -3146,9 +3477,12 @@ impl DictObject {
     }
 
     /// Gets the list of all elements in the dictionary.
+    /// The order of the elements is not defined.
+    ///
+    /// The client is responsible for calling `releaseRef` when the list is no longer needed.
     ///
     /// # Returns
-    /// - `values`: The list of the elements. The order of the elements is not defined. The client is responsible for calling `releaseRef` when the list is no longer needed.
+    /// - `values`: The list of the elements.
     ///
     /// Calls the openDAQ C function `daqDict_getValueList()`.
     pub fn value_list(&self) -> Result<Vec<Value>> {
@@ -3159,9 +3493,12 @@ impl DictObject {
     }
 
     /// Gets the iterable interface of the elements.
+    /// The Iterable interface enables iteration through the elements.
+    ///
+    /// The client is responsible for calling `releaseRef` when the interface is no longer needed.
     ///
     /// # Returns
-    /// - `iterable`: The iterable interface of the elements. The Iterable interface enables iteration through the elements. The client is responsible for calling `releaseRef` when the interface is no longer needed.
+    /// - `iterable`: The iterable interface of the elements.
     ///
     /// Calls the openDAQ C function `daqDict_getValues()`.
     pub fn values(&self) -> Result<Option<Iterable>> {
@@ -3189,12 +3526,14 @@ impl DictObject {
     }
 
     /// Removes the element with the specified key.
+    /// The client is responsible for calling `releaseRef` when the element is no longer needed.
+    /// If the client does not need the element after it is removed, it should call `delete` method.
     ///
     /// # Parameters
     /// - `key`: The key of the element to remove.
     ///
     /// # Returns
-    /// - `value`: The element with the specified key. The client is responsible for calling `releaseRef` when the element is no longer needed. If the client does not need the element after it is removed, it should call `delete` method.
+    /// - `value`: The element with the specified key.
     ///
     /// Calls the openDAQ C function `daqDict_remove()`.
     pub fn remove(&self, key: impl Into<Value>) -> Result<Value> {
@@ -3206,10 +3545,11 @@ impl DictObject {
     }
 
     /// Sets the element with the specified key.
+    /// The reference count of the key and the element is incremented.
     ///
     /// # Parameters
     /// - `key`: The key of the element to set.
-    /// - `value`: The element with the specified key. The reference count of the key and the element is incremented.
+    /// - `value`: The element with the specified key.
     ///
     /// Calls the openDAQ C function `daqDict_set()`.
     pub fn set(&self, key: impl Into<Value>, value: impl Into<Value>) -> Result<()> {
@@ -3332,12 +3672,15 @@ impl Enumeration {
 
 impl EvalValue {
     /// Clones the object and attaches an owner.
+    /// When the expression contains reference to some property object, then the expression cannot be
+    /// evaluated unless an owner is attached to eval value. However, the object can be cloned with the
+    /// specified owner attached. The client can then evaluate the cloned object.
     ///
     /// # Parameters
     /// - `owner`: The owner to attach to the cloned eval value.
     ///
     /// # Returns
-    /// - `cloned_value`: The cloned object. When the expression contains reference to some property object, then the expression cannot be evaluated unless an owner is attached to eval value. However, the object can be cloned with the specified owner attached. The client can then evaluate the cloned object.
+    /// - `cloned_value`: The cloned object.
     ///
     /// Calls the openDAQ C function `daqEvalValue_cloneWithOwner()`.
     pub fn clone_with_owner(&self, owner: &PropertyObject) -> Result<Option<EvalValue>> {
@@ -3376,9 +3719,10 @@ impl EvalValue {
     }
 
     /// Gets the expression.
+    /// Expression is passed as a parameter to the factory function.
     ///
     /// # Returns
-    /// - `eval`: The expression. Expression is passed as a parameter to the factory function.
+    /// - `eval`: The expression.
     ///
     /// Calls the openDAQ C function `daqEvalValue_getEval()`.
     pub fn eval(&self) -> Result<String> {
@@ -3389,6 +3733,7 @@ impl EvalValue {
     }
 
     /// Returns the parse error code.
+    ///
     /// When an eval value object is created, the expression is passed as an argument to the factory
     /// function. Parsing of the expression can fail, but the factory function will always succeed. Use this
     /// function to check if the parsing of the expression succeeded without evaluating the expression.
@@ -3401,9 +3746,10 @@ impl EvalValue {
     }
 
     /// Returns the names of all properties referenced by the eval value.
+    /// Referenced properties are all occurrences matching the '"%" propref' pattern in the evaluation string.
     ///
     /// # Returns
-    /// - `property_references`: The names of referenced properties. Referenced properties are all occurrences matching the '"%" propref' pattern in the evaluation string.
+    /// - `property_references`: The names of referenced properties.
     ///
     /// Calls the openDAQ C function `daqEvalValue_getPropertyReferences()`.
     pub fn property_references(&self) -> Result<Vec<String>> {
@@ -3414,6 +3760,8 @@ impl EvalValue {
     }
 
     /// Gets the result of the expression.
+    /// When this method is called for the first time, the object will trigger
+    /// execution and return result.
     ///
     /// # Returns
     /// - `obj`: The result of the expression.
@@ -3421,7 +3769,7 @@ impl EvalValue {
     /// # Errors
     /// - `OPENDAQ_ERR_CALCFAILED`: when calculation failed.
     /// - `OPENDAQ_ERR_RESOLVEFAILED`: when reference resolution failed
-    /// - `OPENDAQ_ERR_PARSEFAILED`: when expression parsing failed When this method is called for the first time, the object will trigger execution and return result.
+    /// - `OPENDAQ_ERR_PARSEFAILED`: when expression parsing failed
     ///
     /// Calls the openDAQ C function `daqEvalValue_getResult()`.
     pub fn result(&self) -> Result<Value> {
@@ -3562,12 +3910,13 @@ impl IntegerObject {
     }
 
     /// Compares stored int value to the int parameter.
+    /// Call this method to directly compare the object to the value parameter.
     ///
     /// # Parameters
     /// - `value`: Value for comparison.
     ///
     /// # Returns
-    /// - `equals`: The result of the comparison. Call this method to directly compare the object to the value parameter.
+    /// - `equals`: The result of the comparison.
     ///
     /// Calls the openDAQ C function `daqInteger_equalsValue()`.
     pub fn equals_value(&self, value: i64) -> Result<bool> {
@@ -3578,9 +3927,10 @@ impl IntegerObject {
     }
 
     /// Gets an int value stored in the object.
+    /// Call this method to extract the int value that is stored in the object.
     ///
     /// # Returns
-    /// - `value`: Stored int value. Call this method to extract the int value that is stored in the object.
+    /// - `value`: Stored int value.
     ///
     /// Calls the openDAQ C function `daqInteger_getValue()`.
     pub fn value(&self) -> Result<i64> {
@@ -3603,9 +3953,10 @@ impl ListObject {
     }
 
     /// Creates and returns the stop iterator of the list.
+    /// Use iterators to iterate through the elements.
     ///
     /// # Returns
-    /// - `iterator`: The stop iterator. Use iterators to iterate through the elements.
+    /// - `iterator`: The stop iterator.
     ///
     /// Calls the openDAQ C function `daqList_createEndIterator()`.
     pub fn create_end_iterator(&self) -> Result<Option<ObjectIterator>> {
@@ -3632,9 +3983,10 @@ impl ListObject {
     }
 
     /// Creates and returns the start iterator of the list.
+    /// Use iterators to iterate through the elements.
     ///
     /// # Returns
-    /// - `iterator`: The start iterator. Use iterators to iterate through the elements.
+    /// - `iterator`: The start iterator.
     ///
     /// Calls the openDAQ C function `daqList_createStartIterator()`.
     pub fn create_start_iterator(&self) -> Result<Option<ObjectIterator>> {
@@ -3645,9 +3997,10 @@ impl ListObject {
     }
 
     /// Deletes the element at a specific position.
+    /// If the client needs the element deleted, it should use `removeAt` method.
     ///
     /// # Parameters
-    /// - `index`: The zero-based index of the element to remove. If the client needs the element deleted, it should use `removeAt` method.
+    /// - `index`: The zero-based index of the element to remove.
     ///
     /// Calls the openDAQ C function `daqList_deleteAt()`.
     pub fn delete_at(&self, index: usize) -> Result<()> {
@@ -3670,12 +4023,14 @@ impl ListObject {
     }
 
     /// Gets the element at a specific position.
+    /// The reference count of the element that is retrieved is incremented. The client is
+    /// responsible for calling `releaseRef` when the element is no longer needed.
     ///
     /// # Parameters
     /// - `index`: The zero-based index of the element to get.
     ///
     /// # Returns
-    /// - `obj`: The element at the specified index. The reference count of the element that is retrieved is incremented. The client is responsible for calling `releaseRef` when the element is no longer needed.
+    /// - `obj`: The element at the specified index.
     ///
     /// Calls the openDAQ C function `daqList_getItemAt()`.
     pub fn item_at(&self, index: usize) -> Result<Value> {
@@ -3686,10 +4041,11 @@ impl ListObject {
     }
 
     /// Inserts the element at a specific position.
+    /// The reference count of the element is incremented.
     ///
     /// # Parameters
     /// - `index`: The zero-based index of the element to insert.
-    /// - `obj`: The element to insert at the specified index. The reference count of the element is incremented.
+    /// - `obj`: The element to insert at the specified index.
     ///
     /// Calls the openDAQ C function `daqList_insertAt()`.
     pub fn insert_at(&self, index: usize, obj: impl Into<Value>) -> Result<()> {
@@ -3700,9 +4056,11 @@ impl ListObject {
     }
 
     /// Inserts the element at the end of the list without incrementing the reference count.
+    /// The reference count of the element is not incremented. The client can use this method when it no
+    /// longer needs to access the element after calling the method.
     ///
     /// # Parameters
-    /// - `obj`: The element to insert. The reference count of the element is not incremented. The client can use this method when it no longer needs to access the element after calling the method.
+    /// - `obj`: The element to insert.
     ///
     /// Calls the openDAQ C function `daqList_moveBack()`.
     pub fn move_back(&self, obj: impl Into<Value>) -> Result<()> {
@@ -3713,9 +4071,11 @@ impl ListObject {
     }
 
     /// Inserts the element at the start of the list without incrementing the reference count.
+    /// The reference count of the element is not incremented. The client can use this method when it no
+    /// longer needs to access the element after calling the method.
     ///
     /// # Parameters
-    /// - `obj`: The element to insert. The reference count of the element is not incremented. The client can use this method when it no longer needs to access the element after calling the method.
+    /// - `obj`: The element to insert.
     ///
     /// Calls the openDAQ C function `daqList_moveFront()`.
     pub fn move_front(&self, obj: impl Into<Value>) -> Result<()> {
@@ -3726,9 +4086,11 @@ impl ListObject {
     }
 
     /// Gets the element from the end of the list.
+    /// The reference count of the element that is retrieved is incremented. The client is
+    /// responsible for calling `releaseRef` when the element is no longer needed.
     ///
     /// # Returns
-    /// - `obj`: The extracted element. The reference count of the element that is retrieved is incremented. The client is responsible for calling `releaseRef` when the element is no longer needed.
+    /// - `obj`: The extracted element.
     ///
     /// Calls the openDAQ C function `daqList_popBack()`.
     pub fn pop_back(&self) -> Result<Value> {
@@ -3739,9 +4101,11 @@ impl ListObject {
     }
 
     /// Gets the element from the start of the list.
+    /// The reference count of the element that is retrieved is incremented. The client is
+    /// responsible for calling `releaseRef` when the element is no longer needed.
     ///
     /// # Returns
-    /// - `obj`: The extracted element. The reference count of the element that is retrieved is incremented. The client is responsible for calling `releaseRef` when the element is no longer needed.
+    /// - `obj`: The extracted element.
     ///
     /// Calls the openDAQ C function `daqList_popFront()`.
     pub fn pop_front(&self) -> Result<Value> {
@@ -3752,9 +4116,10 @@ impl ListObject {
     }
 
     /// Inserts the element at the end of the list.
+    /// The reference count of the element is incremented.
     ///
     /// # Parameters
-    /// - `obj`: The element to insert. The reference count of the element is incremented.
+    /// - `obj`: The element to insert.
     ///
     /// Calls the openDAQ C function `daqList_pushBack()`.
     pub fn push_back(&self, obj: impl Into<Value>) -> Result<()> {
@@ -3765,9 +4130,10 @@ impl ListObject {
     }
 
     /// Inserts the element at the start of the list.
+    /// The reference count of the element is incremented.
     ///
     /// # Parameters
-    /// - `obj`: The element to insert. The reference count of the element is incremented.
+    /// - `obj`: The element to insert.
     ///
     /// Calls the openDAQ C function `daqList_pushFront()`.
     pub fn push_front(&self, obj: impl Into<Value>) -> Result<()> {
@@ -3778,12 +4144,14 @@ impl ListObject {
     }
 
     /// Removes the element at a specific position.
+    /// The client is responsible for calling `releaseRef` when the element is no longer needed.
+    /// If the client does not need the element after it is removed, it should call `delete` method.
     ///
     /// # Parameters
     /// - `index`: The zero-based index of the element to remove.
     ///
     /// # Returns
-    /// - `obj`: The removed element. The client is responsible for calling `releaseRef` when the element is no longer needed. If the client does not need the element after it is removed, it should call `delete` method.
+    /// - `obj`: The removed element.
     ///
     /// Calls the openDAQ C function `daqList_removeAt()`.
     pub fn remove_at(&self, index: usize) -> Result<Value> {
@@ -3794,10 +4162,11 @@ impl ListObject {
     }
 
     /// Sets the element at a specific position.
+    /// The reference count of the element is incremented.
     ///
     /// # Parameters
     /// - `index`: The zero-based index of the element to set.
-    /// - `obj`: The element to set at the specified index. The reference count of the element is incremented.
+    /// - `obj`: The element to set at the specified index.
     ///
     /// Calls the openDAQ C function `daqList_setItemAt()`.
     pub fn set_item_at(&self, index: usize, obj: impl Into<Value>) -> Result<()> {
@@ -4037,7 +4406,9 @@ impl PermissionMaskBuilder {
 }
 
 impl PermissionsBuilder {
-    /// Allow a specified set of permissions for a given group. If the inherit flag is enabled, this method will allow both the specified permissions and any permissions already allowed for the group on the parent component. Denied permissions will always overrule allowed permissions.
+    /// Allow a specified set of permissions for a given group. If the inherit flag is enabled, this method will
+    /// allow both the specified permissions and any permissions already allowed for the group on the parent component.
+    /// Denied permissions will always overrule allowed permissions.
     ///
     /// # Parameters
     /// - `group_id`: The id of a group to allow permissions for.
@@ -4051,7 +4422,8 @@ impl PermissionsBuilder {
         Ok(())
     }
 
-    /// Strictly assign a specified set of permissions for a given group. This method allows only the specified permissions and will not inherit any permissions from the parent object for the group, even if the inherit flag is enabled.
+    /// Strictly assign a specified set of permissions for a given group. This method allows only the specified
+    /// permissions and will not inherit any permissions from the parent object for the group, even if the inherit flag is enabled.
     ///
     /// # Parameters
     /// - `group_id`: The id of a group to set permissions for.
@@ -4088,7 +4460,9 @@ impl PermissionsBuilder {
         Ok(unsafe { crate::marshal::require_object::<PermissionsBuilder>(__obj as *mut _, "daqPermissionsBuilder_createPermissionsBuilder") }?)
     }
 
-    /// Deny a specified set of permissions for a given group. If the inherit flag is enabled, this method will deny both the specified permissions and any permissions already denied for the group on the parent component. Denied permissions will always overrule allowed permissions.
+    /// Deny a specified set of permissions for a given group. If the inherit flag is enabled, this method will
+    /// deny both the specified permissions and any permissions already denied for the group on the parent component.
+    /// Denied permissions will always overrule allowed permissions.
     ///
     /// # Parameters
     /// - `group_id`: The id of a group to deny permissions for.
@@ -4187,6 +4561,14 @@ impl Permissions {
 }
 
 impl Procedure {
+    /// Calls the stored callback.
+    /// If the callback expects no parameters, the `params` parameter has to be `nullptr`. If it
+    /// expects a single parameter, pass any openDAQ object as the `params` parameter.
+    /// If it expects multiple parameters, pass an IList\<IBaseObject\> as the `params` parameter.
+    ///
+    /// # Parameters
+    /// - `params`: Parameters passed to the callback.
+    ///
     /// Calls the openDAQ C function `daqProcedure_dispatch()`.
     pub fn dispatch(&self, params: impl Into<Value>) -> Result<()> {
         let __params = crate::value::to_daq(&params.into())?;
@@ -4212,10 +4594,11 @@ impl PropertyBuilder {
     }
 
     /// Creates a boolean Property builder object with a specified name and default value.
+    /// The Property Value type is `ctBool`. Note that the defaultValue parameter can be EvalValue.
     ///
     /// # Parameters
     /// - `name`: The name of the Property.
-    /// - `default_value`: The boolean default value. Can be an EvalValue. The Property Value type is `ctBool`. Note that the defaultValue parameter can be EvalValue.
+    /// - `default_value`: The boolean default value. Can be an EvalValue.
     ///
     /// Calls the openDAQ C function `daqPropertyBuilder_createBoolPropertyBuilder()`.
     pub fn bool(name: &str, default_value: bool) -> Result<PropertyBuilder> {
@@ -4228,10 +4611,17 @@ impl PropertyBuilder {
     }
 
     /// Creates a dictionary Property builder object with a specified name and default value.
+    /// The Property Value type is `ctDict`. The dictionary passed as default value must have homogeneous key
+    /// and value lists (all dictionary keys/values must be of the same type).
+    ///
+    /// The Property's Item type field will be set according to defaultValue dictionary Item type. The same goes for
+    /// the Key type.
+    ///
+    /// TODO: defaultValue can be an EvalValue once dictionaries are supported.
     ///
     /// # Parameters
     /// - `name`: The name of the Property.
-    /// - `default_value`: The dictionary default value. The Property Value type is `ctDict`. The dictionary passed as default value must have homogeneous key and value lists (all dictionary keys/values must be of the same type). The Property's Item type field will be set according to defaultValue dictionary Item type. The same goes for the Key type. TODO: defaultValue can be an EvalValue once dictionaries are supported.
+    /// - `default_value`: The dictionary default value.
     ///
     /// Calls the openDAQ C function `daqPropertyBuilder_createDictPropertyBuilder()`.
     pub fn dict(name: &str, default_value: impl Into<Value>) -> Result<PropertyBuilder> {
@@ -4244,10 +4634,11 @@ impl PropertyBuilder {
     }
 
     /// Creates an Enumeration Property builder object with a specified name and default value.
+    /// The Property Value type is `ctEnumeration`.
     ///
     /// # Parameters
     /// - `name`: The name of the Property.
-    /// - `default_value`: The default structure value. The Property Value type is `ctEnumeration`.
+    /// - `default_value`: The default structure value.
     ///
     /// Calls the openDAQ C function `daqPropertyBuilder_createEnumerationPropertyBuilder()`.
     pub fn enumeration(name: &str, default_value: &Enumeration) -> Result<PropertyBuilder> {
@@ -4259,10 +4650,11 @@ impl PropertyBuilder {
     }
 
     /// Creates a floating point value Property builder object with a specified name and default value.
+    /// The Property Value type is `ctFloat`. Note that the defaultValue parameter can be EvalValue.
     ///
     /// # Parameters
     /// - `name`: The name of the Property.
-    /// - `default_value`: The float default value. Can be an EvalValue The Property Value type is `ctFloat`. Note that the defaultValue parameter can be EvalValue.
+    /// - `default_value`: The float default value. Can be an EvalValue
     ///
     /// Calls the openDAQ C function `daqPropertyBuilder_createFloatPropertyBuilder()`.
     pub fn float(name: &str, default_value: f64) -> Result<PropertyBuilder> {
@@ -4274,11 +4666,14 @@ impl PropertyBuilder {
         Ok(unsafe { crate::marshal::require_object::<PropertyBuilder>(__obj as *mut _, "daqPropertyBuilder_createFloatPropertyBuilder") }?)
     }
 
-    /// Creates a function- or procedure-type Property builder object. Requires the a CallableInfo object to specify the argument type/count and function return type.
+    /// Creates a function- or procedure-type Property builder object. Requires the a CallableInfo object
+    /// to specify the argument type/count and function return type.
+    /// The Property Value type is `ctFunction` or `ctProc`, depending on if `callableInfo` contains information
+    /// on the return type or not.
     ///
     /// # Parameters
     /// - `name`: The name of the Property.
-    /// - `callable_info`: Information about the callable argument type/count and return type. The Property Value type is `ctFunction` or `ctProc`, depending on if `callableInfo` contains information on the return type or not.
+    /// - `callable_info`: Information about the callable argument type/count and return type.
     ///
     /// Calls the openDAQ C function `daqPropertyBuilder_createFunctionPropertyBuilder()`.
     pub fn function(name: &str, callable_info: &CallableInfo) -> Result<PropertyBuilder> {
@@ -4290,10 +4685,11 @@ impl PropertyBuilder {
     }
 
     /// Creates an integer Property builder object with a specified name and default value.
+    /// The Property Value type is `ctInt`. Note that the defaultValue parameter can be EvalValue.
     ///
     /// # Parameters
     /// - `name`: The name of the Property.
-    /// - `default_value`: The integer default value. Can be an EvalValue. The Property Value type is `ctInt`. Note that the defaultValue parameter can be EvalValue.
+    /// - `default_value`: The integer default value. Can be an EvalValue.
     ///
     /// Calls the openDAQ C function `daqPropertyBuilder_createIntPropertyBuilder()`.
     pub fn int(name: &str, default_value: i64) -> Result<PropertyBuilder> {
@@ -4306,10 +4702,14 @@ impl PropertyBuilder {
     }
 
     /// Creates a list Property builder object with a specified name and default value.
+    /// The Property Value type is `ctList`. Note that the defaultValue parameter can be EvalValue.
+    /// The list passed as `defaultValue` must be homogeneous.
+    ///
+    /// The Property's Item type field will be set according to defaultValue list type.
     ///
     /// # Parameters
     /// - `name`: The name of the Property.
-    /// - `default_value`: The list default value. Can be an EvalValue. The Property Value type is `ctList`. Note that the defaultValue parameter can be EvalValue. The list passed as `defaultValue` must be homogeneous. The Property's Item type field will be set according to defaultValue list type.
+    /// - `default_value`: The list default value. Can be an EvalValue.
     ///
     /// Calls the openDAQ C function `daqPropertyBuilder_createListPropertyBuilder()`.
     pub fn list(name: &str, default_value: impl Into<Value>) -> Result<PropertyBuilder> {
@@ -4322,10 +4722,15 @@ impl PropertyBuilder {
     }
 
     /// Creates an object-type Property builder object with a specified name and default value..
+    /// The Property Value type is `ctObject`. Object properties cannot be have any metadata other than
+    /// their name, description, and default value configured. The PropertyObject default value can only
+    /// be a base PropertyObject type (not a descendant type).
+    ///
+    /// If the defaultValue is not specified, it will automatically be configured to an empty Property Object.
     ///
     /// # Parameters
     /// - `name`: The name of the Property.
-    /// - `default_value`: The Property object default value. The Property Value type is `ctObject`. Object properties cannot be have any metadata other than their name, description, and default value configured. The PropertyObject default value can only be a base PropertyObject type (not a descendant type). If the defaultValue is not specified, it will automatically be configured to an empty Property Object.
+    /// - `default_value`: The Property object default value.
     ///
     /// Calls the openDAQ C function `daqPropertyBuilder_createObjectPropertyBuilder()`.
     pub fn object(name: &str, default_value: &PropertyObject) -> Result<PropertyBuilder> {
@@ -4337,9 +4742,10 @@ impl PropertyBuilder {
     }
 
     /// Creates an Property builder object with only the name field configured.
+    /// The default Value type is `ctUndefined`.
     ///
     /// # Parameters
-    /// - `name`: The name of the Property. The default Value type is `ctUndefined`.
+    /// - `name`: The name of the Property.
     ///
     /// Calls the openDAQ C function `daqPropertyBuilder_createPropertyBuilder()`.
     pub fn new(name: &str) -> Result<PropertyBuilder> {
@@ -4351,10 +4757,13 @@ impl PropertyBuilder {
     }
 
     /// Creates a ratio Property builder object with a specified name and default value.
+    /// The Property Value type is `ctRatio`.
+    ///
+    /// TODO: defaultValue can be an EvalValue once ratios are supported.
     ///
     /// # Parameters
     /// - `name`: The name of the Property.
-    /// - `default_value`: The ratio default value. The Property Value type is `ctRatio`. TODO: defaultValue can be an EvalValue once ratios are supported.
+    /// - `default_value`: The ratio default value.
     ///
     /// Calls the openDAQ C function `daqPropertyBuilder_createRatioPropertyBuilder()`.
     pub fn ratio(name: &str, default_value: Ratio) -> Result<PropertyBuilder> {
@@ -4366,7 +4775,8 @@ impl PropertyBuilder {
         Ok(unsafe { crate::marshal::require_object::<PropertyBuilder>(__obj as *mut _, "daqPropertyBuilder_createRatioPropertyBuilder") }?)
     }
 
-    /// Creates a Reference Property builder object that points at a property specified in the `referencedProperty` parameter.
+    /// Creates a Reference Property builder object that points at a property specified in the `referencedProperty`
+    /// parameter.
     ///
     /// # Parameters
     /// - `name`: The name of the Property.
@@ -4381,12 +4791,14 @@ impl PropertyBuilder {
         Ok(unsafe { crate::marshal::require_object::<PropertyBuilder>(__obj as *mut _, "daqPropertyBuilder_createReferencePropertyBuilder") }?)
     }
 
-    /// Creates a Selection Property builder object with a list of selection values. The default value is an integer index into the default selected value.
+    /// Creates a Selection Property builder object with a list of selection values. The default value
+    /// is an integer index into the default selected value.
+    /// The Property Value type is `ctInt`.
     ///
     /// # Parameters
     /// - `name`: The name of the Property.
     /// - `selection_values`: The list of selectable values.
-    /// - `default_value`: The default index into the list of selection values. The Property Value type is `ctInt`.
+    /// - `default_value`: The default index into the list of selection values.
     ///
     /// Calls the openDAQ C function `daqPropertyBuilder_createSelectionPropertyBuilder()`.
     pub fn selection(name: &str, selection_values: impl Into<Value>, default_value: i64) -> Result<PropertyBuilder> {
@@ -4399,12 +4811,14 @@ impl PropertyBuilder {
         Ok(unsafe { crate::marshal::require_object::<PropertyBuilder>(__obj as *mut _, "daqPropertyBuilder_createSelectionPropertyBuilder") }?)
     }
 
-    /// Creates a Selection Property builder object with a dictionary of selection values. The default value is an integer key into the provided dictionary.
+    /// Creates a Selection Property builder object with a dictionary of selection values. The default value
+    /// is an integer key into the provided dictionary.
+    /// The Property Value type is `ctInt`. The key type of the Selection values dictionary must be `ctInt`.
     ///
     /// # Parameters
     /// - `name`: The name of the Property.
     /// - `selection_values`: The dictionary of selectable values. The key type must be `ctInt`.
-    /// - `default_value`: The default key into the list of selection values. The Property Value type is `ctInt`. The key type of the Selection values dictionary must be `ctInt`.
+    /// - `default_value`: The default key into the list of selection values.
     ///
     /// Calls the openDAQ C function `daqPropertyBuilder_createSparseSelectionPropertyBuilder()`.
     pub fn sparse_selection(name: &str, selection_values: impl Into<Value>, default_value: i64) -> Result<PropertyBuilder> {
@@ -4418,10 +4832,11 @@ impl PropertyBuilder {
     }
 
     /// Creates a string Property builder object with a specified name and default value.
+    /// The Property Value type is `ctString`. Note that the defaultValue parameter can be EvalValue.
     ///
     /// # Parameters
     /// - `name`: The name of the Property.
-    /// - `default_value`: The integer default value. Can be an EvalValue. The Property Value type is `ctString`. Note that the defaultValue parameter can be EvalValue.
+    /// - `default_value`: The integer default value. Can be an EvalValue.
     ///
     /// Calls the openDAQ C function `daqPropertyBuilder_createStringPropertyBuilder()`.
     pub fn string(name: &str, default_value: &str) -> Result<PropertyBuilder> {
@@ -4434,10 +4849,11 @@ impl PropertyBuilder {
     }
 
     /// Creates a Struct Property builder object with a specified name and default value.
+    /// The Property Value type is `ctStruct`.
     ///
     /// # Parameters
     /// - `name`: The name of the Property.
-    /// - `default_value`: The default structure value. The Property Value type is `ctStruct`.
+    /// - `default_value`: The default structure value.
     ///
     /// Calls the openDAQ C function `daqPropertyBuilder_createStructPropertyBuilder()`.
     pub fn struct_(name: &str, default_value: &Struct) -> Result<PropertyBuilder> {
@@ -4448,7 +4864,8 @@ impl PropertyBuilder {
         Ok(unsafe { crate::marshal::require_object::<PropertyBuilder>(__obj as *mut _, "daqPropertyBuilder_createStructPropertyBuilder") }?)
     }
 
-    /// Gets the Callable information objects of the Property that specifies the argument and return types of the callable object stored as the Property value.
+    /// Gets the Callable information objects of the Property that specifies the argument and return types
+    /// of the callable object stored as the Property value.
     ///
     /// # Returns
     /// - `callable`: The Callable info object.
@@ -4501,8 +4918,10 @@ impl PropertyBuilder {
     }
 
     /// Gets the integer value selection flag for selection properties with valueType == ctInt.
+    ///
     /// When true, the property stores the actual selected integer value (IntegerValueSelection).
     /// When false (default), the property stores the index of the selected entry (IndexSelection).
+    ///
     /// This flag is ignored for sparse selection properties and for selection properties
     /// with a valueType other than ctInt.
     ///
@@ -4562,11 +4981,11 @@ impl PropertyBuilder {
     /// - `event`: The on-read event.
     ///
     /// Calls the openDAQ C function `daqPropertyBuilder_getOnPropertyValueRead()`.
-    pub fn on_property_value_read(&self) -> Result<Option<Event>> {
+    pub fn on_property_value_read(&self) -> Result<crate::TypedEvent<PropertyObject, PropertyValueEventArgs>> {
         let mut __event: *mut sys::daqEvent = std::ptr::null_mut();
         let __code = unsafe { (crate::sys::api().daqPropertyBuilder_getOnPropertyValueRead)(self.as_raw() as *mut _, &mut __event) };
         check(__code, "daqPropertyBuilder_getOnPropertyValueRead")?;
-        Ok(unsafe { crate::marshal::take_object::<Event>(__event as *mut _) })
+        Ok(crate::TypedEvent::new(unsafe { crate::marshal::require_object::<Event>(__event as *mut _, "daqPropertyBuilder_getOnPropertyValueRead") }?))
     }
 
     /// Gets a custom on-write event. Used mostly when cloning properties.
@@ -4575,11 +4994,11 @@ impl PropertyBuilder {
     /// - `event`: The on-write event.
     ///
     /// Calls the openDAQ C function `daqPropertyBuilder_getOnPropertyValueWrite()`.
-    pub fn on_property_value_write(&self) -> Result<Option<Event>> {
+    pub fn on_property_value_write(&self) -> Result<crate::TypedEvent<PropertyObject, PropertyValueEventArgs>> {
         let mut __event: *mut sys::daqEvent = std::ptr::null_mut();
         let __code = unsafe { (crate::sys::api().daqPropertyBuilder_getOnPropertyValueWrite)(self.as_raw() as *mut _, &mut __event) };
         check(__code, "daqPropertyBuilder_getOnPropertyValueWrite")?;
-        Ok(unsafe { crate::marshal::take_object::<Event>(__event as *mut _) })
+        Ok(crate::TypedEvent::new(unsafe { crate::marshal::require_object::<Event>(__event as *mut _, "daqPropertyBuilder_getOnPropertyValueWrite") }?))
     }
 
     /// Gets a custom on-selection-values-read event. Used mostly when cloning properties.
@@ -4588,11 +5007,11 @@ impl PropertyBuilder {
     /// - `event`: The on-read event.
     ///
     /// Calls the openDAQ C function `daqPropertyBuilder_getOnSelectionValuesRead()`.
-    pub fn on_selection_values_read(&self) -> Result<Option<Event>> {
+    pub fn on_selection_values_read(&self) -> Result<crate::TypedEvent<Property, BaseObject>> {
         let mut __event: *mut sys::daqEvent = std::ptr::null_mut();
         let __code = unsafe { (crate::sys::api().daqPropertyBuilder_getOnSelectionValuesRead)(self.as_raw() as *mut _, &mut __event) };
         check(__code, "daqPropertyBuilder_getOnSelectionValuesRead")?;
-        Ok(unsafe { crate::marshal::take_object::<Event>(__event as *mut _) })
+        Ok(crate::TypedEvent::new(unsafe { crate::marshal::require_object::<Event>(__event as *mut _, "daqPropertyBuilder_getOnSelectionValuesRead") }?))
     }
 
     /// Gets a custom on-suggested-values-read event. Used mostly when cloning properties.
@@ -4601,11 +5020,11 @@ impl PropertyBuilder {
     /// - `event`: The on-read event.
     ///
     /// Calls the openDAQ C function `daqPropertyBuilder_getOnSuggestedValuesRead()`.
-    pub fn on_suggested_values_read(&self) -> Result<Option<Event>> {
+    pub fn on_suggested_values_read(&self) -> Result<crate::TypedEvent<Property, BaseObject>> {
         let mut __event: *mut sys::daqEvent = std::ptr::null_mut();
         let __code = unsafe { (crate::sys::api().daqPropertyBuilder_getOnSuggestedValuesRead)(self.as_raw() as *mut _, &mut __event) };
         check(__code, "daqPropertyBuilder_getOnSuggestedValuesRead")?;
-        Ok(unsafe { crate::marshal::take_object::<Event>(__event as *mut _) })
+        Ok(crate::TypedEvent::new(unsafe { crate::marshal::require_object::<Event>(__event as *mut _, "daqPropertyBuilder_getOnSuggestedValuesRead") }?))
     }
 
     /// Used to determine whether the Property is a read-only property or not.
@@ -4647,7 +5066,8 @@ impl PropertyBuilder {
         Ok(unsafe { crate::value::take_value(__values, "daqPropertyBuilder_getSelectionValues") }?)
     }
 
-    /// Gets the list of Suggested values. Contains values that are the optimal gettings for the corresponding Property value. These values, however, are not enforced when getting a new Property value.
+    /// Gets the list of Suggested values. Contains values that are the optimal gettings for the corresponding
+    /// Property value. These values, however, are not enforced when getting a new Property value.
     ///
     /// # Returns
     /// - `values`: The Suggested values of the Property.
@@ -4712,7 +5132,8 @@ impl PropertyBuilder {
         Ok(unsafe { crate::value::take_boxed_bool(__visible, "daqPropertyBuilder_getVisible") }?)
     }
 
-    /// Sets the Callable information objects of the Property that specifies the argument and return types of the callable object stored as the Property value.
+    /// Sets the Callable information objects of the Property that specifies the argument and return types
+    /// of the callable object stored as the Property value.
     ///
     /// # Parameters
     /// - `callable`: The Callable info object.
@@ -4725,9 +5146,10 @@ impl PropertyBuilder {
     }
 
     /// Sets the coercer of the Property.
+    /// Used to coerce a value written to the corresponding Property value to the constraints specified by the coercer.
     ///
     /// # Parameters
-    /// - `coercer`: The coercer. Used to coerce a value written to the corresponding Property value to the constraints specified by the coercer.
+    /// - `coercer`: The coercer.
     ///
     /// Calls the openDAQ C function `daqPropertyBuilder_setCoercer()`.
     pub fn set_coercer(&self, coercer: &Coercer) -> Result<()> {
@@ -4736,7 +5158,9 @@ impl PropertyBuilder {
         Ok(())
     }
 
-    /// Sets the Default value of the Property. The Default value must always be configured for a Property to be in a valid state. Exceptions are Function/Procedure and Reference properties. The function will freeze default value if it is freezable.
+    /// Sets the Default value of the Property. The Default value must always be configured for a Property to be
+    /// in a valid state. Exceptions are Function/Procedure and Reference properties.
+    /// The function will freeze default value if it is freezable.
     ///
     /// # Parameters
     /// - `value`: The Default value of the Property.
@@ -4763,8 +5187,10 @@ impl PropertyBuilder {
     }
 
     /// Sets the integer value selection flag for selection properties with valueType == ctInt.
+    ///
     /// When true, the property stores the actual selected integer value (IntegerValueSelection).
     /// When false (default), the property stores the index of the selected entry (IndexSelection).
+    ///
     /// This flag is ignored for sparse selection properties and for selection properties
     /// with a valueType other than ctInt.
     ///
@@ -4804,7 +5230,8 @@ impl PropertyBuilder {
         Ok(())
     }
 
-    /// Sets the Name of the Property. The names of Properties in a Property object must be unique. The name is used as the key to the corresponding Property value when getting/setting the value.
+    /// Sets the Name of the Property. The names of Properties in a Property object must be unique.
+    /// The name is used as the key to the corresponding Property value when getting/setting the value.
     ///
     /// # Parameters
     /// - `name`: The Name of the Property.
@@ -4866,9 +5293,10 @@ impl PropertyBuilder {
     }
 
     /// Used to determine whether the Property is a read-only property or not.
+    /// Read-only Property values can still be modified by using the `PropertyObjectProtected` interface methods.
     ///
     /// # Parameters
-    /// - `read_only`: True if the Property is a read-only property; false otherwise. Read-only Property values can still be modified by using the `PropertyObjectProtected` interface methods.
+    /// - `read_only`: True if the Property is a read-only property; false otherwise.
     ///
     /// Calls the openDAQ C function `daqPropertyBuilder_setReadOnly()`.
     pub fn set_read_only(&self, read_only: bool) -> Result<()> {
@@ -4878,10 +5306,12 @@ impl PropertyBuilder {
         Ok(())
     }
 
-    /// Sets the referenced property. If set, all getters except for the `Name`, `Referenced property`, and `Is referenced` getters will return the value of the `Referenced property`.
+    /// Sets the referenced property. If set, all getters except for the `Name`, `Referenced property`, and
+    /// `Is referenced` getters will return the value of the `Referenced property`.
+    /// If the Property is not bound to a Property object this call will not be able to return the Referenced property.
     ///
     /// # Parameters
-    /// - `property_eval`: The referenced property. If the Property is not bound to a Property object this call will not be able to return the Referenced property.
+    /// - `property_eval`: The referenced property.
     ///
     /// Calls the openDAQ C function `daqPropertyBuilder_setReferencedProperty()`.
     pub fn set_referenced_property(&self, property_eval: &EvalValue) -> Result<()> {
@@ -4890,7 +5320,8 @@ impl PropertyBuilder {
         Ok(())
     }
 
-    /// Sets the list or dictionary of selection values. If the list/dictionary is not empty, the property is a Selection property, and must have the Value type `ctInt`.
+    /// Sets the list or dictionary of selection values. If the list/dictionary is not empty, the property
+    /// is a Selection property, and must have the Value type `ctInt`.
     ///
     /// # Parameters
     /// - `values`: The list/dictionary of possible selection values.
@@ -4903,7 +5334,8 @@ impl PropertyBuilder {
         Ok(())
     }
 
-    /// Sets the list of Suggested values. Contains values that are the optimal settings for the corresponding Property value. These values, however, are not enforced when setting a new Property value.
+    /// Sets the list of Suggested values. Contains values that are the optimal settings for the corresponding
+    /// Property value. These values, however, are not enforced when setting a new Property value.
     ///
     /// # Parameters
     /// - `values`: The Suggested values of the Property.
@@ -4929,9 +5361,10 @@ impl PropertyBuilder {
     }
 
     /// Sets the validator of the Property.
+    /// Used to validate whether a value written to the corresponding Property value is valid or not.
     ///
     /// # Parameters
-    /// - `validator`: The validator. Used to validate whether a value written to the corresponding Property value is valid or not.
+    /// - `validator`: The validator.
     ///
     /// Calls the openDAQ C function `daqPropertyBuilder_setValidator()`.
     pub fn set_validator(&self, validator: &Validator) -> Result<()> {
@@ -4940,7 +5373,8 @@ impl PropertyBuilder {
         Ok(())
     }
 
-    /// Sets the Value type of the Property. Values written to the corresponding Property value must be of the same type.
+    /// Sets the Value type of the Property. Values written to the corresponding Property value
+    /// must be of the same type.
     ///
     /// # Parameters
     /// - `type`: The value type.
@@ -4979,6 +5413,7 @@ impl PropertyInternal {
     }
 
     /// Clones the property, setting the passed PropertyObject as its owner.
+    ///
     /// If the provided owner is the same as the current owner of the property, the property is not cloned.
     /// Instead the property itself is returned as-is.
     ///
@@ -4999,19 +5434,19 @@ impl PropertyInternal {
     }
 
     /// Calls the openDAQ C function `daqPropertyInternal_getClassOnPropertyValueRead()`.
-    pub fn class_on_property_value_read(&self) -> Result<Option<Event>> {
+    pub fn class_on_property_value_read(&self) -> Result<crate::TypedEvent<PropertyObject, PropertyValueEventArgs>> {
         let mut __event: *mut sys::daqEvent = std::ptr::null_mut();
         let __code = unsafe { (crate::sys::api().daqPropertyInternal_getClassOnPropertyValueRead)(self.as_raw() as *mut _, &mut __event) };
         check(__code, "daqPropertyInternal_getClassOnPropertyValueRead")?;
-        Ok(unsafe { crate::marshal::take_object::<Event>(__event as *mut _) })
+        Ok(crate::TypedEvent::new(unsafe { crate::marshal::require_object::<Event>(__event as *mut _, "daqPropertyInternal_getClassOnPropertyValueRead") }?))
     }
 
     /// Calls the openDAQ C function `daqPropertyInternal_getClassOnPropertyValueWrite()`.
-    pub fn class_on_property_value_write(&self) -> Result<Option<Event>> {
+    pub fn class_on_property_value_write(&self) -> Result<crate::TypedEvent<PropertyObject, PropertyValueEventArgs>> {
         let mut __event: *mut sys::daqEvent = std::ptr::null_mut();
         let __code = unsafe { (crate::sys::api().daqPropertyInternal_getClassOnPropertyValueWrite)(self.as_raw() as *mut _, &mut __event) };
         check(__code, "daqPropertyInternal_getClassOnPropertyValueWrite")?;
-        Ok(unsafe { crate::marshal::take_object::<Event>(__event as *mut _) })
+        Ok(crate::TypedEvent::new(unsafe { crate::marshal::require_object::<Event>(__event as *mut _, "daqPropertyInternal_getClassOnPropertyValueWrite") }?))
     }
 
     /// Calls the openDAQ C function `daqPropertyInternal_getCoercerNoLock()`.
@@ -5030,7 +5465,8 @@ impl PropertyInternal {
         Ok(unsafe { crate::value::take_value(__value, "daqPropertyInternal_getDefaultValueNoLock") }?)
     }
 
-    /// Gets the Property default value in an as either a BaseObject or unresolved EvalValue. The EvalValue is bound to the owner, if the Property has an owner.
+    /// Gets the Property default value in an as either a BaseObject or unresolved EvalValue. The EvalValue
+    /// is bound to the owner, if the Property has an owner.
     ///
     /// Calls the openDAQ C function `daqPropertyInternal_getDefaultValueUnresolved()`.
     pub fn default_value_unresolved(&self) -> Result<Value> {
@@ -5048,7 +5484,8 @@ impl PropertyInternal {
         Ok(unsafe { crate::marshal::take_string(__description) })
     }
 
-    /// Gets the Property description in an as either a String or unresolved EvalValue. The EvalValue is bound to the owner, if the Property has an owner.
+    /// Gets the Property description in an as either a String or unresolved EvalValue. The EvalValue
+    /// is bound to the owner, if the Property has an owner.
     ///
     /// Calls the openDAQ C function `daqPropertyInternal_getDescriptionUnresolved()`.
     pub fn description_unresolved(&self) -> Result<String> {
@@ -5114,7 +5551,8 @@ impl PropertyInternal {
         Ok(unsafe { crate::value::take_number(__max, "daqPropertyInternal_getMaxValueNoLock") }?)
     }
 
-    /// Gets the Property max value in an as either a Number or unresolved EvalValue. The EvalValue is bound to the owner, if the Property has an owner.
+    /// Gets the Property max value in an as either a Number or unresolved EvalValue. The EvalValue
+    /// is bound to the owner, if the Property has an owner.
     ///
     /// Calls the openDAQ C function `daqPropertyInternal_getMaxValueUnresolved()`.
     pub fn max_value_unresolved(&self) -> Result<Option<f64>> {
@@ -5132,7 +5570,8 @@ impl PropertyInternal {
         Ok(unsafe { crate::value::take_number(__min, "daqPropertyInternal_getMinValueNoLock") }?)
     }
 
-    /// Gets the Property min value in an as either a Number or unresolved EvalValue. The EvalValue is bound to the owner, if the Property has an owner.
+    /// Gets the Property min value in an as either a Number or unresolved EvalValue. The EvalValue
+    /// is bound to the owner, if the Property has an owner.
     ///
     /// Calls the openDAQ C function `daqPropertyInternal_getMinValueUnresolved()`.
     pub fn min_value_unresolved(&self) -> Result<Option<f64>> {
@@ -5150,7 +5589,8 @@ impl PropertyInternal {
         Ok(__read_only != 0)
     }
 
-    /// Gets the Property read-only field in an as either a Boolean or unresolved EvalValue. The EvalValue is bound to the owner, if the Property has an owner.
+    /// Gets the Property read-only field in an as either a Boolean or unresolved EvalValue. The EvalValue
+    /// is bound to the owner, if the Property has an owner.
     ///
     /// Calls the openDAQ C function `daqPropertyInternal_getReadOnlyUnresolved()`.
     pub fn read_only_unresolved(&self) -> Result<Option<bool>> {
@@ -5168,7 +5608,8 @@ impl PropertyInternal {
         Ok(unsafe { crate::marshal::take_object::<Property>(__property_eval as *mut _) })
     }
 
-    /// Gets the Property referenced property in an as either a Property or unresolved EvalValue. The EvalValue is bound to the owner, if the Property has an owner.
+    /// Gets the Property referenced property in an as either a Property or unresolved EvalValue. The EvalValue
+    /// is bound to the owner, if the Property has an owner.
     ///
     /// Calls the openDAQ C function `daqPropertyInternal_getReferencedPropertyUnresolved()`.
     pub fn referenced_property_unresolved(&self) -> Result<Option<EvalValue>> {
@@ -5186,7 +5627,8 @@ impl PropertyInternal {
         Ok(unsafe { crate::value::take_value(__values, "daqPropertyInternal_getSelectionValuesNoLock") }?)
     }
 
-    /// Gets the Property selection values in an as either a Dictionary of Int-BaseObject pairs, List of BaseObjects, or unresolved EvalValue. The EvalValue is bound to the owner, if the Property has an owner.
+    /// Gets the Property selection values in an as either a Dictionary of Int-BaseObject pairs, List of BaseObjects,
+    /// or unresolved EvalValue. The EvalValue is bound to the owner, if the Property has an owner.
     ///
     /// Calls the openDAQ C function `daqPropertyInternal_getSelectionValuesUnresolved()`.
     pub fn selection_values_unresolved(&self) -> Result<Value> {
@@ -5212,7 +5654,8 @@ impl PropertyInternal {
         Ok(unsafe { crate::marshal::take_list::<Value>(__values as *mut _, "daqPropertyInternal_getSuggestedValuesNoLock") }?)
     }
 
-    /// Gets the Property suggested values in an as either a List of BaseObjects or unresolved EvalValue. The EvalValue is bound to the owner, if the Property has an owner.
+    /// Gets the Property suggested values in an as either a List of BaseObjects or unresolved EvalValue. The EvalValue
+    /// is bound to the owner, if the Property has an owner.
     ///
     /// Calls the openDAQ C function `daqPropertyInternal_getSuggestedValuesUnresolved()`.
     pub fn suggested_values_unresolved(&self) -> Result<Vec<Value>> {
@@ -5230,7 +5673,8 @@ impl PropertyInternal {
         Ok(unsafe { crate::marshal::take_object::<Unit>(__unit as *mut _) })
     }
 
-    /// Gets the Property unit in an as either a String (TODO: as an IUnit once supported) or unresolved EvalValue. The EvalValue is bound to the owner, if the Property has an owner.
+    /// Gets the Property unit in an as either a String (TODO: as an IUnit once supported)
+    /// or unresolved EvalValue. The EvalValue is bound to the owner, if the Property has an owner.
     ///
     /// Calls the openDAQ C function `daqPropertyInternal_getUnitUnresolved()`.
     pub fn unit_unresolved(&self) -> Result<Value> {
@@ -5274,7 +5718,8 @@ impl PropertyInternal {
         Ok(__visible != 0)
     }
 
-    /// Gets the Property visible field in an as either a Boolean or unresolved EvalValue. The EvalValue is bound to the owner, if the Property has an owner.
+    /// Gets the Property visible field in an as either a Boolean or unresolved EvalValue. The EvalValue
+    /// is bound to the owner, if the Property has an owner.
     ///
     /// Calls the openDAQ C function `daqPropertyInternal_getVisibleUnresolved()`.
     pub fn visible_unresolved(&self) -> Result<Option<bool>> {
@@ -5304,13 +5749,14 @@ impl PropertyInternal {
 
 impl PropertyObjectClassBuilder {
     /// Adds a property to the class.
+    /// The default value of object-type properties that are added to a class are frozen once added.
     ///
     /// # Parameters
     /// - `property`: The property to be added.
     ///
     /// # Errors
     /// - `OPENDAQ_ERR_ALREADYEXISTS`: if a property with the same name already added to the class.
-    /// - `OPENDAQ_ERR_INVALIDTYPE`: if the property is an object type and is not atomic. The default value of object-type properties that are added to a class are frozen once added.
+    /// - `OPENDAQ_ERR_INVALIDTYPE`: if the property is an object type and is not atomic.
     ///
     /// Calls the openDAQ C function `daqPropertyObjectClassBuilder_addProperty()`.
     pub fn add_property(&self, property: &Property) -> Result<()> {
@@ -5469,9 +5915,12 @@ impl PropertyObjectClassBuilder {
     }
 
     /// Sets a custom order of properties as defined in the list of property names.
+    /// The list should contain names of properties available in the class. When retrieving the class's properties, they will
+    /// be sorted in the order in which the names appear in the provided list. Any class properties not in the custom order are
+    /// kept in insertion order at the end of the class's list of properties.
     ///
     /// # Parameters
-    /// - `ordered_property_names`: A list of names of properties. The order of the list is applied to the class's properties. The list should contain names of properties available in the class. When retrieving the class's properties, they will be sorted in the order in which the names appear in the provided list. Any class properties not in the custom order are kept in insertion order at the end of the class's list of properties.
+    /// - `ordered_property_names`: A list of names of properties. The order of the list is applied to the class's properties.
     ///
     /// Calls the openDAQ C function `daqPropertyObjectClassBuilder_setPropertyOrder()`.
     pub fn set_property_order(&self, ordered_property_names: &[&str]) -> Result<()> {
@@ -5546,6 +5995,8 @@ impl PropertyObjectClass {
     }
 
     /// Gets the list of properties added to the class.
+    /// The properties are sorted in insertion order, unless a custom sorting order is specified for the class. Any properties
+    /// not listed in the custom sorting order are listed at the end of the properties list, sorted in insertion order.
     ///
     /// # Parameters
     /// - `include_inherited`: If true, the returned list of properties also includes the properties of the class's ancestors.
@@ -5554,7 +6005,7 @@ impl PropertyObjectClass {
     /// - `properties`: The list of properties.
     ///
     /// # Errors
-    /// - `OPENDAQ_ERR_MANAGER_NOT_ASSIGNED`: if the parent name is set, but the Type manager is not available. The properties are sorted in insertion order, unless a custom sorting order is specified for the class. Any properties not listed in the custom sorting order are listed at the end of the properties list, sorted in insertion order.
+    /// - `OPENDAQ_ERR_MANAGER_NOT_ASSIGNED`: if the parent name is set, but the Type manager is not available.
     ///
     /// Calls the openDAQ C function `daqPropertyObjectClass_getProperties()`.
     pub fn properties(&self, include_inherited: bool) -> Result<Vec<Property>> {
@@ -5672,7 +6123,8 @@ impl PropertyObjectInternal {
         Ok(unsafe { crate::marshal::take_object::<LockGuard>(__lock_guard as *mut _) })
     }
 
-    /// Gets the locking strategy of the object. The locking strategy must be set before the object gets and owner is added to a parent folder.
+    /// Gets the locking strategy of the object. The locking strategy must be set before the
+    /// object gets and owner is added to a parent folder.
     ///
     /// Calls the openDAQ C function `daqPropertyObjectInternal_getLockingStrategy()`.
     pub fn locking_strategy(&self) -> Result<LockingStrategy> {
@@ -5682,7 +6134,8 @@ impl PropertyObjectInternal {
         Ok(crate::marshal::enum_out(LockingStrategy::from_raw(__strategy), "daqPropertyObjectInternal_getLockingStrategy")?)
     }
 
-    /// Gets the object's mutex. Returns the mutex of the closest `OwnLock` strategy ancestor if using the `InheritLock` strategy.
+    /// Gets the object's mutex. Returns the mutex of the closest `OwnLock` strategy ancestor
+    /// if using the `InheritLock` strategy.
     ///
     /// Calls the openDAQ C function `daqPropertyObjectInternal_getMutex()`.
     pub fn mutex(&self) -> Result<Option<Mutex>> {
@@ -5726,7 +6179,9 @@ impl PropertyObjectInternal {
         Ok(unsafe { crate::value::take_value(__value, "daqPropertyObjectInternal_getPropertyValueNoLock") }?)
     }
 
-    /// Gets a lock guard that locks the object's mutex. The mutex is wrapped to be recursive, allowing for multiple locks to be instantiated on the same thread. Fails if a non-recursive lock was already created on this thread.
+    /// Gets a lock guard that locks the object's mutex. The mutex is wrapped to be recursive,
+    /// allowing for multiple locks to be instantiated on the same thread. Fails if a non-recursive lock
+    /// was already created on this thread.
     ///
     /// Calls the openDAQ C function `daqPropertyObjectInternal_getRecursiveLockGuard()`.
     pub fn recursive_lock_guard(&self) -> Result<Option<LockGuard>> {
@@ -5760,7 +6215,8 @@ impl PropertyObjectInternal {
         Ok(())
     }
 
-    /// Sets the locking strategy of the object. The locking strategy must be set before the object gets and owner is added to a parent folder.
+    /// Sets the locking strategy of the object. The locking strategy must be set before the
+    /// object gets and owner is added to a parent folder.
     ///
     /// Calls the openDAQ C function `daqPropertyObjectInternal_setLockingStrategy()`.
     pub fn set_locking_strategy(&self, strategy: LockingStrategy) -> Result<()> {
@@ -5812,6 +6268,7 @@ impl PropertyObjectProtected {
     }
 
     /// Clears values of all properties contained in the Property object, including nested child properties.
+    ///
     /// This function behaves similarly to `IPropertyObject::clearPropertyValues()`, but also clears read-only properties.
     ///
     /// Calls the openDAQ C function `daqPropertyObjectProtected_clearProtectedPropertyValues()`.
@@ -5855,6 +6312,8 @@ impl PropertyObjectProtected {
 
 impl PropertyObject {
     /// Adds the property to the Property object.
+    /// The Property is frozen once added to the Property object, making it immutable. The same Property cannot
+    /// be added to multiple different Property objects.
     ///
     /// # Parameters
     /// - `property`: The property to be added.
@@ -5862,7 +6321,7 @@ impl PropertyObject {
     /// # Errors
     /// - `OPENDAQ_ERR_INVALIDVALUE`: if the property has no name.
     /// - `OPENDAQ_ERR_ALREADYEXISTS`: if a property with the same name is already part of the Property object.
-    /// - `OPENDAQ_ERR_FROZEN`: if the Property object is frozen. The Property is frozen once added to the Property object, making it immutable. The same Property cannot be added to multiple different Property objects.
+    /// - `OPENDAQ_ERR_FROZEN`: if the Property object is frozen.
     ///
     /// Calls the openDAQ C function `daqPropertyObject_addProperty()`.
     pub fn add_property(&self, property: &Property) -> Result<()> {
@@ -5872,10 +6331,12 @@ impl PropertyObject {
     }
 
     /// Begins batch configuration of the object.
+    ///
     /// Batched configuration is used to apply several settings at once. To begin batch configuration, call `beginUpdate`.
     /// When the `setPropertyValue` is called on the object, the changes are not immediately applied to it. When `endUpdate`
     /// is called, the property values set between the `beginUpdate` and `endUpdate` method calls are
     /// applied. It triggers the ˙OnPropertyWriteEvent` for each property value set, and the `OnEndUpdate` event.
+    ///
     /// `beginUpdate` is called recursively for each child property object.
     ///
     /// Calls the openDAQ C function `daqPropertyObject_beginUpdate()`.
@@ -5886,13 +6347,18 @@ impl PropertyObject {
     }
 
     /// Clears the Property value from the Property object
+    /// When a Property value is set, the value is written in the internal dictionary of Property values.
+    /// This function will remove said value from the dictionary. If the tries to obtain the Property value of
+    /// a property that does not have a set Property value, then the default value is returned.
+    ///
+    /// Importantly, clearing the value of an Object-type property will call `clear` on all the child object's properties.
     ///
     /// # Parameters
     /// - `property_name`: The name of the Property of which value should be cleared.
     ///
     /// # Errors
     /// - `OPENDAQ_ERR_NOTFOUND`: if a Property with given `propertyName` is not part of the Property object.
-    /// - `OPENDAQ_ERR_FROZEN`: if the Property object is frozen. When a Property value is set, the value is written in the internal dictionary of Property values. This function will remove said value from the dictionary. If the tries to obtain the Property value of a property that does not have a set Property value, then the default value is returned. Importantly, clearing the value of an Object-type property will call `clear` on all the child object's properties.
+    /// - `OPENDAQ_ERR_FROZEN`: if the Property object is frozen.
     ///
     /// Calls the openDAQ C function `daqPropertyObject_clearPropertyValue()`.
     pub fn clear_property_value(&self, property_name: &str) -> Result<()> {
@@ -5903,6 +6369,7 @@ impl PropertyObject {
     }
 
     /// Clears values of all properties contained in the Property object, including nested child properties.
+    ///
     /// This function clears the values by internally invoking `clearPropertyValue(...)` for all properties returned by
     /// `getAllProperties()`; for object-type properties it therefore clears their child properties as well.
     /// Read-only properties and frozen objects are skipped.
@@ -5940,10 +6407,12 @@ impl PropertyObject {
     }
 
     /// Ends batch configuration of the object.
+    ///
     /// Batched configuration is used to apply several settings at once. To begin batch configuration, call `beginUpdate`.
     /// When the `setPropertyValue` is called on the object, the changes are not immediately applied to it. When `endUpdate`
     /// is called, the property values set between the `beginUpdate` and `endUpdate` method calls are
     /// applied. It triggers the ˙OnPropertyWriteEvent` for each property value set, and the `OnEndUpdate` event.
+    ///
     /// `endUpdate` is called recursively for each child property object.
     ///
     /// Calls the openDAQ C function `daqPropertyObject_endUpdate()`.
@@ -5954,13 +6423,16 @@ impl PropertyObject {
     }
 
     /// Retrieves a list of properties from the Property object that match the given property filter.
+    /// If the propertyFilter is nullptr, only the visible properties directly associated with the current object are retrieved.
+    /// When searching for properties within a component, if no componentFilter is provided, only the current component is searched.
+    /// If a componentFilter is provided but the current component does not match it, the result will be an empty list.
     ///
     /// # Parameters
     /// - `property_filter`: A filter used to select relevant properties. Can include a recursive wrapper to search thru nested property objects.
     /// - `component_filter`: An optional filter to determine which components' properties are included in the search. A recursive wrapper can be used to enable tree-traversal search.
     ///
     /// # Returns
-    /// - `properties`: The list containing the matching properties. If the propertyFilter is nullptr, only the visible properties directly associated with the current object are retrieved. When searching for properties within a component, if no componentFilter is provided, only the current component is searched. If a componentFilter is provided but the current component does not match it, the result will be an empty list.
+    /// - `properties`: The list containing the matching properties.
     ///
     /// Calls the openDAQ C function `daqPropertyObject_findProperties()`.
     pub fn find_properties(&self, property_filter: &SearchFilter) -> Result<Vec<Property>> {
@@ -5971,13 +6443,16 @@ impl PropertyObject {
     }
 
     /// Retrieves a list of properties from the Property object that match the given property filter.
+    /// If the propertyFilter is nullptr, only the visible properties directly associated with the current object are retrieved.
+    /// When searching for properties within a component, if no componentFilter is provided, only the current component is searched.
+    /// If a componentFilter is provided but the current component does not match it, the result will be an empty list.
     ///
     /// # Parameters
     /// - `property_filter`: A filter used to select relevant properties. Can include a recursive wrapper to search thru nested property objects.
     /// - `component_filter`: An optional filter to determine which components' properties are included in the search. A recursive wrapper can be used to enable tree-traversal search.
     ///
     /// # Returns
-    /// - `properties`: The list containing the matching properties. If the propertyFilter is nullptr, only the visible properties directly associated with the current object are retrieved. When searching for properties within a component, if no componentFilter is provided, only the current component is searched. If a componentFilter is provided but the current component does not match it, the result will be an empty list.
+    /// - `properties`: The list containing the matching properties.
     ///
     /// Calls the openDAQ C function `daqPropertyObject_findProperties()`.
     pub fn find_properties_with(&self, property_filter: &SearchFilter, component_filter: Option<&SearchFilter>) -> Result<Vec<Property>> {
@@ -5988,9 +6463,12 @@ impl PropertyObject {
     }
 
     /// Returns a list of all properties contained in the Property object.
+    /// Properties are retrieved regardless of their visibility. They are sorted in insertion order unless a custom order is specified.
+    ///
+    /// This function returns both the properties added to the Property object, as well as those of its class.
     ///
     /// # Returns
-    /// - `properties`: The List of properties. Properties are retrieved regardless of their visibility. They are sorted in insertion order unless a custom order is specified. This function returns both the properties added to the Property object, as well as those of its class.
+    /// - `properties`: The List of properties.
     ///
     /// Calls the openDAQ C function `daqPropertyObject_getAllProperties()`.
     pub fn all_properties(&self) -> Result<Vec<Property>> {
@@ -6001,9 +6479,11 @@ impl PropertyObject {
     }
 
     /// Gets the name of the class the Property object was constructed with.
+    /// A Property object inherits all properties of the Property object class of the same name. Such Property objects
+    /// have access to the Type manager from which they can retrieve its class type and its properties.
     ///
     /// # Returns
-    /// - `class_name`: The class's name. Contains an empty string if the class name is not configured. A Property object inherits all properties of the Property object class of the same name. Such Property objects have access to the Type manager from which they can retrieve its class type and its properties.
+    /// - `class_name`: The class's name. Contains an empty string if the class name is not configured.
     ///
     /// Calls the openDAQ C function `daqPropertyObject_getClassName()`.
     pub fn class_name(&self) -> Result<String> {
@@ -6013,46 +6493,67 @@ impl PropertyObject {
         Ok(unsafe { crate::marshal::take_string(__class_name) })
     }
 
-    /// Gets the Event that is triggered whenever any Property value is read.The event is triggered after the specific Property event.
+    /// Gets the Event that is triggered whenever any Property value is read.The event is triggered after the specific Property
+    /// event.
+    /// A handler can be added to the event containing a callback function which is invoked whenever the event is triggered.
+    /// The callback function requires two parameters - a Property object, as well as a "Property value event args" object.
+    /// The callback will be invoked with the Property object holding the read value as the first argument. The second argument
+    /// holds an event args object that contains the read Property value, event type (Read), and a method of overriding the read value.
+    /// If the read value is overridden, the overridden value is read instead.
     ///
     /// # Returns
-    /// - `event`: The read Event. A handler can be added to the event containing a callback function which is invoked whenever the event is triggered. The callback function requires two parameters - a Property object, as well as a "Property value event args" object. The callback will be invoked with the Property object holding the read value as the first argument. The second argument holds an event args object that contains the read Property value, event type (Read), and a method of overriding the read value. If the read value is overridden, the overridden value is read instead.
+    /// - `event`: The read Event.
     ///
     /// Calls the openDAQ C function `daqPropertyObject_getOnAnyPropertyValueRead()`.
-    pub fn on_any_property_value_read(&self) -> Result<Option<Event>> {
+    pub fn on_any_property_value_read(&self) -> Result<crate::TypedEvent<PropertyObject, PropertyValueEventArgs>> {
         let mut __event: *mut sys::daqEvent = std::ptr::null_mut();
         let __code = unsafe { (crate::sys::api().daqPropertyObject_getOnAnyPropertyValueRead)(self.as_raw() as *mut _, &mut __event) };
         check(__code, "daqPropertyObject_getOnAnyPropertyValueRead")?;
-        Ok(unsafe { crate::marshal::take_object::<Event>(__event as *mut _) })
+        Ok(crate::TypedEvent::new(unsafe { crate::marshal::require_object::<Event>(__event as *mut _, "daqPropertyObject_getOnAnyPropertyValueRead") }?))
     }
 
-    /// Gets the Event that is triggered whenever any Property value is written. The event is triggered after the specific Property event.
+    /// Gets the Event that is triggered whenever any Property value is written. The event is triggered after the specific Property
+    /// event.
+    /// A handler can be added to the event containing a callback function which is invoked whenever the event is triggered.
+    /// The callback function requires two parameters - a Property object, as well as a "Property value event args" object.
+    /// The callback will be invoked with the Property object holding the written-to property as the first argument The second argument
+    /// holds an event args object that contains the written value, event type (Update), and a method of overriding the written value.
+    /// If the written value is overridden, the overridden value is stored in the Property object instead.
     ///
     /// # Returns
-    /// - `event`: The write Event. A handler can be added to the event containing a callback function which is invoked whenever the event is triggered. The callback function requires two parameters - a Property object, as well as a "Property value event args" object. The callback will be invoked with the Property object holding the written-to property as the first argument The second argument holds an event args object that contains the written value, event type (Update), and a method of overriding the written value. If the written value is overridden, the overridden value is stored in the Property object instead.
+    /// - `event`: The write Event.
     ///
     /// Calls the openDAQ C function `daqPropertyObject_getOnAnyPropertyValueWrite()`.
-    pub fn on_any_property_value_write(&self) -> Result<Option<Event>> {
+    pub fn on_any_property_value_write(&self) -> Result<crate::TypedEvent<PropertyObject, PropertyValueEventArgs>> {
         let mut __event: *mut sys::daqEvent = std::ptr::null_mut();
         let __code = unsafe { (crate::sys::api().daqPropertyObject_getOnAnyPropertyValueWrite)(self.as_raw() as *mut _, &mut __event) };
         check(__code, "daqPropertyObject_getOnAnyPropertyValueWrite")?;
-        Ok(unsafe { crate::marshal::take_object::<Event>(__event as *mut _) })
+        Ok(crate::TypedEvent::new(unsafe { crate::marshal::require_object::<Event>(__event as *mut _, "daqPropertyObject_getOnAnyPropertyValueWrite") }?))
     }
 
     /// Gets the Event that is triggered whenever the batch configuration is applied.
+    /// A handler can be added to the event containing a callback function which is invoked whenever the event is triggered.
+    /// The callback function requires one parameter - a "End update value event args" object.
+    /// The callback will be invoked with the batch configuration is applied, i.e. from the `endUpdate` method. The first argument
+    /// holds an event args object that contains a list of properties updated.
     ///
     /// # Returns
-    /// - `event`: The Event. A handler can be added to the event containing a callback function which is invoked whenever the event is triggered. The callback function requires one parameter - a "End update value event args" object. The callback will be invoked with the batch configuration is applied, i.e. from the `endUpdate` method. The first argument holds an event args object that contains a list of properties updated.
+    /// - `event`: The Event.
     ///
     /// Calls the openDAQ C function `daqPropertyObject_getOnEndUpdate()`.
-    pub fn on_end_update(&self) -> Result<Option<Event>> {
+    pub fn on_end_update(&self) -> Result<crate::TypedEvent<PropertyObject, EndUpdateEventArgs>> {
         let mut __event: *mut sys::daqEvent = std::ptr::null_mut();
         let __code = unsafe { (crate::sys::api().daqPropertyObject_getOnEndUpdate)(self.as_raw() as *mut _, &mut __event) };
         check(__code, "daqPropertyObject_getOnEndUpdate")?;
-        Ok(unsafe { crate::marshal::take_object::<Event>(__event as *mut _) })
+        Ok(crate::TypedEvent::new(unsafe { crate::marshal::require_object::<Event>(__event as *mut _, "daqPropertyObject_getOnEndUpdate") }?))
     }
 
     /// Gets the Event that is triggered whenever a Property value of a Property named `propertyName` is read.
+    /// A handler can be added to the event containing a callback function which is invoked whenever the event is triggered.
+    /// The callback function requires two parameters - a Property object, as well as a "Property value event args" object.
+    /// The callback will be invoked with the Property object holding the read value as the first argument. The second argument
+    /// holds an event args object that contains the read Property value, event type (Read), and a method of overriding the read value.
+    /// If the read value is overridden, the overridden value is read instead.
     ///
     /// # Parameters
     /// - `property_name`: The name of the property.
@@ -6061,18 +6562,23 @@ impl PropertyObject {
     /// - `event`: The read Event.
     ///
     /// # Errors
-    /// - `OPENDAQ_ERR_NOTFOUND`: if the Property object does not contain a Property named `propertyName`. A handler can be added to the event containing a callback function which is invoked whenever the event is triggered. The callback function requires two parameters - a Property object, as well as a "Property value event args" object. The callback will be invoked with the Property object holding the read value as the first argument. The second argument holds an event args object that contains the read Property value, event type (Read), and a method of overriding the read value. If the read value is overridden, the overridden value is read instead.
+    /// - `OPENDAQ_ERR_NOTFOUND`: if the Property object does not contain a Property named `propertyName`.
     ///
     /// Calls the openDAQ C function `daqPropertyObject_getOnPropertyValueRead()`.
-    pub fn on_property_value_read(&self, property_name: &str) -> Result<Option<Event>> {
+    pub fn on_property_value_read(&self, property_name: &str) -> Result<crate::TypedEvent<PropertyObject, PropertyValueEventArgs>> {
         let __property_name = crate::marshal::make_string(property_name)?;
         let mut __event: *mut sys::daqEvent = std::ptr::null_mut();
         let __code = unsafe { (crate::sys::api().daqPropertyObject_getOnPropertyValueRead)(self.as_raw() as *mut _, __property_name.as_ptr() as *mut _, &mut __event) };
         check(__code, "daqPropertyObject_getOnPropertyValueRead")?;
-        Ok(unsafe { crate::marshal::take_object::<Event>(__event as *mut _) })
+        Ok(crate::TypedEvent::new(unsafe { crate::marshal::require_object::<Event>(__event as *mut _, "daqPropertyObject_getOnPropertyValueRead") }?))
     }
 
     /// Gets the Event that is triggered whenever a Property value is written to the Property named `propertyName`.
+    /// A handler can be added to the event containing a callback function which is invoked whenever the event is triggered.
+    /// The callback function requires two parameters - a Property object, as well as a "Property value event args" object.
+    /// The callback will be invoked with the Property object holding the written-to property as the first argument The second argument
+    /// holds an event args object that contains the written value, event type (Update), and a method of overriding the written value.
+    /// If the written value is overridden, the overridden value is stored in the Property object instead.
     ///
     /// # Parameters
     /// - `property_name`: The name of the property.
@@ -6081,15 +6587,15 @@ impl PropertyObject {
     /// - `event`: The write Event.
     ///
     /// # Errors
-    /// - `OPENDAQ_ERR_NOTFOUND`: if the Property object does not contain a Property named `propertyName`. A handler can be added to the event containing a callback function which is invoked whenever the event is triggered. The callback function requires two parameters - a Property object, as well as a "Property value event args" object. The callback will be invoked with the Property object holding the written-to property as the first argument The second argument holds an event args object that contains the written value, event type (Update), and a method of overriding the written value. If the written value is overridden, the overridden value is stored in the Property object instead.
+    /// - `OPENDAQ_ERR_NOTFOUND`: if the Property object does not contain a Property named `propertyName`.
     ///
     /// Calls the openDAQ C function `daqPropertyObject_getOnPropertyValueWrite()`.
-    pub fn on_property_value_write(&self, property_name: &str) -> Result<Option<Event>> {
+    pub fn on_property_value_write(&self, property_name: &str) -> Result<crate::TypedEvent<PropertyObject, PropertyValueEventArgs>> {
         let __property_name = crate::marshal::make_string(property_name)?;
         let mut __event: *mut sys::daqEvent = std::ptr::null_mut();
         let __code = unsafe { (crate::sys::api().daqPropertyObject_getOnPropertyValueWrite)(self.as_raw() as *mut _, __property_name.as_ptr() as *mut _, &mut __event) };
         check(__code, "daqPropertyObject_getOnPropertyValueWrite")?;
-        Ok(unsafe { crate::marshal::take_object::<Event>(__event as *mut _) })
+        Ok(crate::TypedEvent::new(unsafe { crate::marshal::require_object::<Event>(__event as *mut _, "daqPropertyObject_getOnPropertyValueWrite") }?))
     }
 
     /// Gets the permission manager of property object.
@@ -6106,6 +6612,17 @@ impl PropertyObject {
     }
 
     /// Gets the Property with the given `propertyName`.
+    /// The property is obtained from either the Property object class of the Property object, or the
+    /// object's local list of properties. The Property held by the object/class is not returned directly,
+    /// but is instead cloned, and bound to the Property object. This allows for evaluation of Property metadata
+    /// that depends on other properties of the Property object.
+    ///
+    /// For example, a Property's visibility might depend on the value of another Property. To make evaluation
+    /// of the visibility parameter possible, the Property must be able to access its owning Property object.
+    ///
+    /// Likewise, Reference properties always point at another Property of a Property object. Again, for this to
+    /// be possible, the Property must be able to access its owning Property object, to be able to retrieve its
+    /// referenced Property.
     ///
     /// # Parameters
     /// - `property_name`: The name of the property.
@@ -6114,7 +6631,7 @@ impl PropertyObject {
     /// - `property`: The retrieved Property.
     ///
     /// # Errors
-    /// - `OPENDAQ_ERR_NOTFOUND`: if the Property object does not contain the requested Property. The property is obtained from either the Property object class of the Property object, or the object's local list of properties. The Property held by the object/class is not returned directly, but is instead cloned, and bound to the Property object. This allows for evaluation of Property metadata that depends on other properties of the Property object. For example, a Property's visibility might depend on the value of another Property. To make evaluation of the visibility parameter possible, the Property must be able to access its owning Property object. Likewise, Reference properties always point at another Property of a Property object. Again, for this to be possible, the Property must be able to access its owning Property object, to be able to retrieve its referenced Property.
+    /// - `OPENDAQ_ERR_NOTFOUND`: if the Property object does not contain the requested Property.
     ///
     /// Calls the openDAQ C function `daqPropertyObject_getProperty()`.
     pub fn property(&self, property_name: &str) -> Result<Option<Property>> {
@@ -6126,6 +6643,10 @@ impl PropertyObject {
     }
 
     /// Gets the selected value of the Property, if the Property is a Selection property.
+    /// This function serves as a shortcut to obtaining the Property value of a Property, and using it to retrieve the currently
+    /// selected value from the Selection values of the Property. For example, if the Selection values contain the following list
+    /// "\["banana", "apple", "pear"\]", and the corresponding Property value is set to 1, retrieving the Property selection value
+    /// will return the string "apple".
     ///
     /// # Parameters
     /// - `property_name`: The name of the Property.
@@ -6136,7 +6657,7 @@ impl PropertyObject {
     /// # Errors
     /// - `OPENDAQ_ERR_NOTFOUND`: if a Property with given `propertyName` is not part of the Property object.
     /// - `OPENDAQ_ERR_INVALIDPROPERTY`: if the Property either has no Selection values, or the Selection values are not a list or dictionary.
-    /// - `OPENDAQ_ERR_INVALIDTYPE`: if the retrieved value does not match the Property's item type. This function serves as a shortcut to obtaining the Property value of a Property, and using it to retrieve the currently selected value from the Selection values of the Property. For example, if the Selection values contain the following list "\["banana", "apple", "pear"\]", and the corresponding Property value is set to 1, retrieving the Property selection value will return the string "apple".
+    /// - `OPENDAQ_ERR_INVALIDTYPE`: if the retrieved value does not match the Property's item type.
     ///
     /// Calls the openDAQ C function `daqPropertyObject_getPropertySelectionValue()`.
     pub fn property_selection_value(&self, property_name: &str) -> Result<Value> {
@@ -6148,6 +6669,26 @@ impl PropertyObject {
     }
 
     /// Gets the value of the Property with the given name.
+    /// The value is retrieved from a local dictionary of Property values where they are stored when set. If a value is not
+    /// present under the `propertyName` key, the default value of the corresponding Property is returned. If said property
+    /// is not part of the Property object, an error occurs.
+    ///
+    /// # Child Property objects
+    ///
+    /// The Property value getter allows for direct retrieval of values of child Property objects. To get the Property value of a
+    /// child Property object, the `propertyName` parameter should be of the format: "childName.propertyName". This pattern can
+    /// also be used to access nested properties - for example "childName1.childName2.childName3.propertyName".
+    ///
+    /// # List properties
+    ///
+    /// If the requested Property is a list-type object, an item of the list at a selected index can be retrieved instead of the list
+    /// itself. To do so, add a \[index\] suffix to the `propertyName` parameter. For example "ListProperty\[1\]" retrieves the 2nd item
+    /// stored in the list Property value of the Property named "ListProperty".
+    ///
+    /// # Selection properties
+    ///
+    /// If the requested Property has the Selection values fields configured, the Property value getter returns an index/key of the
+    /// selected item in the Selection values list/dictionary.
     ///
     /// # Parameters
     /// - `property_name`: The name of the Property.
@@ -6158,7 +6699,7 @@ impl PropertyObject {
     /// # Errors
     /// - `OPENDAQ_ERR_NOTFOUND`: if a property with given `propertyName` is not part of the Property object.
     /// - `OPENDAQ_ERR_INVALIDPARAMETER`: if attempting to get a value at an index of a non-list Property.
-    /// - `OPENDAQ_ERR_OUTOFRANGE`: if attempting to get a value of a list Property at an out-of-bounds index. The value is retrieved from a local dictionary of Property values where they are stored when set. If a value is not present under the `propertyName` key, the default value of the corresponding Property is returned. If said property is not part of the Property object, an error occurs. @subsection value_get_child_property_objects Child Property objects The Property value getter allows for direct retrieval of values of child Property objects. To get the Property value of a child Property object, the `propertyName` parameter should be of the format: "childName.propertyName". This pattern can also be used to access nested properties - for example "childName1.childName2.childName3.propertyName". @subsection value_get_list_properties List properties If the requested Property is a list-type object, an item of the list at a selected index can be retrieved instead of the list itself. To do so, add a \[index\] suffix to the `propertyName` parameter. For example "ListProperty\[1\]" retrieves the 2nd item stored in the list Property value of the Property named "ListProperty". @subsection value_get_selection_properties Selection properties If the requested Property has the Selection values fields configured, the Property value getter returns an index/key of the selected item in the Selection values list/dictionary.
+    /// - `OPENDAQ_ERR_OUTOFRANGE`: if attempting to get a value of a list Property at an out-of-bounds index.
     ///
     /// Calls the openDAQ C function `daqPropertyObject_getPropertyValue()`.
     pub fn property_value(&self, property_name: &str) -> Result<Value> {
@@ -6170,9 +6711,14 @@ impl PropertyObject {
     }
 
     /// Returns the state of batch configuration.
+    /// Batched configuration is used to apply several settings at once. To begin batch configuration, call `beginUpdate`.
+    /// When the `setPropertyValue` is called on the object, the changes are not immediately applied. When `endUpdate`
+    /// is called, the property values set between the `beginUpdate` and `endUpdate` method calls are
+    /// applied. This method returns True if `beginUpdate` method has been called on the object` and `endUpdate` has not
+    /// been called yet.
     ///
     /// # Returns
-    /// - `updating`: True if the object is performing batch update of its properties. Batched configuration is used to apply several settings at once. To begin batch configuration, call `beginUpdate`. When the `setPropertyValue` is called on the object, the changes are not immediately applied. When `endUpdate` is called, the property values set between the `beginUpdate` and `endUpdate` method calls are applied. This method returns True if `beginUpdate` method has been called on the object` and `endUpdate` has not been called yet.
+    /// - `updating`: True if the object is performing batch update of its properties.
     ///
     /// Calls the openDAQ C function `daqPropertyObject_getUpdating()`.
     pub fn updating(&self) -> Result<bool> {
@@ -6183,9 +6729,13 @@ impl PropertyObject {
     }
 
     /// Returns a list of visible properties contained in the Property object.
+    /// A Property is visible if both the Visible parameter is set to `true`, and IsReferenced is `false`. The properties
+    /// are sorted in insertion order unless a custom order is specified.
+    ///
+    /// This function returns both the properties added to the Property object, as well as those of its class.
     ///
     /// # Returns
-    /// - `properties`: The List of properties. A Property is visible if both the Visible parameter is set to `true`, and IsReferenced is `false`. The properties are sorted in insertion order unless a custom order is specified. This function returns both the properties added to the Property object, as well as those of its class.
+    /// - `properties`: The List of properties.
     ///
     /// Calls the openDAQ C function `daqPropertyObject_getVisibleProperties()`.
     pub fn visible_properties(&self) -> Result<Vec<Property>> {
@@ -6213,13 +6763,14 @@ impl PropertyObject {
     }
 
     /// Removes the Property named `propertyName` from the Property object.
+    /// A property can only be removed from a Property object, if it was added to the object, and not inherited from its class.
     ///
     /// # Parameters
     /// - `property_name`: The name of the Property to be removed.
     ///
     /// # Errors
     /// - `OPENDAQ_ERR_NOTFOUND`: if the Property object does not contain a Property named `propertyName`, or the Property is part of the Property object's Property object class.
-    /// - `OPENDAQ_ERR_FROZEN`: if the Property object is frozen. A property can only be removed from a Property object, if it was added to the object, and not inherited from its class.
+    /// - `OPENDAQ_ERR_FROZEN`: if the Property object is frozen.
     ///
     /// Calls the openDAQ C function `daqPropertyObject_removeProperty()`.
     pub fn remove_property(&self, property_name: &str) -> Result<()> {
@@ -6230,12 +6781,15 @@ impl PropertyObject {
     }
 
     /// Sets a custom order of properties as defined in the list of property names.
+    /// The list should contain names of properties available in the object. When retrieving the Property object's properties, they will
+    /// be sorted in the order in which the names appear in the provided list. Any properties not in the custom order are
+    /// kept in insertion order at the end of the Property object's list of properties.
     ///
     /// # Parameters
     /// - `ordered_property_names`: A list of names of properties. The order of the list is applied to the object's properties.
     ///
     /// # Errors
-    /// - `OPENDAQ_ERR_FROZEN`: if the Property object is frozen. The list should contain names of properties available in the object. When retrieving the Property object's properties, they will be sorted in the order in which the names appear in the provided list. Any properties not in the custom order are kept in insertion order at the end of the Property object's list of properties.
+    /// - `OPENDAQ_ERR_FROZEN`: if the Property object is frozen.
     ///
     /// Calls the openDAQ C function `daqPropertyObject_setPropertyOrder()`.
     pub fn set_property_order(&self, ordered_property_names: &[&str]) -> Result<()> {
@@ -6246,6 +6800,8 @@ impl PropertyObject {
     }
 
     /// Sets the value of a Selection property by the selection item value (e.g. string, float, or list/dict value).
+    /// Works for all Selection properties (list or dictionary): the value is the actual selection item (e.g. a string from the list,
+    /// or the value part of a key-value pair in the dictionary). Use setPropertyValue when setting by index/key.
     ///
     /// # Parameters
     /// - `property_name`: The name of the Property.
@@ -6255,7 +6811,7 @@ impl PropertyObject {
     /// - `OPENDAQ_ERR_NOTFOUND`: if a Property with given `propertyName` is not part of the Property object, or the value is not in the selection.
     /// - `OPENDAQ_ERR_INVALIDPROPERTY`: if the Property has no Selection values.
     /// - `OPENDAQ_ERR_ACCESSDENIED`: if the property is Read-only.
-    /// - `OPENDAQ_ERR_FROZEN`: if the Property object is frozen. Works for all Selection properties (list or dictionary): the value is the actual selection item (e.g. a string from the list, or the value part of a key-value pair in the dictionary). Use setPropertyValue when setting by index/key.
+    /// - `OPENDAQ_ERR_FROZEN`: if the Property object is frozen.
     ///
     /// Calls the openDAQ C function `daqPropertyObject_setPropertySelectionValue()`.
     pub fn set_property_selection_value(&self, property_name: &str, value: impl Into<Value>) -> Result<()> {
@@ -6267,6 +6823,35 @@ impl PropertyObject {
     }
 
     /// Sets the value of the Property with the given name.
+    /// Stores the provided `value` into an internal dictionary of property name and value pairs. This property value can
+    /// later be retrieved through the corresponding getter method when invoked with the same `propertyName`. The provided
+    /// `value` must adhere to the restrictions of the corresponding Property (that bears the name `propertyName`). If such
+    /// a Property is part of the Property object, the setter call will fail. Some restrictions include:
+    /// - The core type of the value must match that of the Property Value type.
+    /// - If the Property is a numeric type, the value must be equal or greater than the Min value, and equal or smaller
+    /// than the Max value.
+    /// - If the Property is Read-only, the setter will fail.
+    /// - The value will be validated by the Property validator causing the setter method to fail if validation is unsuccessful.
+    /// - The value will be coerced to fit the coercion expression of the Property coercer before being written into the local
+    /// dictionary of property values.
+    ///
+    /// Setting the value of a Property will override either its default value or the value that was set beforehand.
+    ///
+    /// # Behaviour patterns of note
+    ///
+    /// - When setting the value of a Property with the Selection values field configured (a Selection property), the `value`
+    /// must be an integer type, and acts as an index/key into the list/dictionary of Selection values.
+    /// - If the Property is a Reference property (the Referenced property field is configured), the `value` is actually written
+    /// under the key of the referenced Property, not the one specified through the `propertyName` argument.
+    /// - When setting a list or dictionary type property, the list items and dictionary keys and items must be homogeneous, and
+    /// of the same type as specified by the item and key type of the Property.
+    /// - Setting a Property value will invoke the corresponding `onPropertyValueWrite` event.
+    ///
+    /// # Child Property objects
+    ///
+    /// The Property value setter allows for direct configuration of any child Property objects. To set the Property value of a
+    /// child Property object, the `propertyName` parameter should be of the format: "childName.propertyName". This pattern
+    /// can also be used to access nested properties - for example "childName1.childName2.childName3.propertyName".
     ///
     /// # Parameters
     /// - `property_name`: The name of the Property.
@@ -6280,7 +6865,7 @@ impl PropertyObject {
     /// - `OPENDAQ_ERR_VALIDATE_FAILED`: if the Validator fails to validate the `value`.
     /// - `OPENDAQ_ERR_COERCION_FAILED`: if the Coercer fails to coerce the `value`.
     /// - `OPENDAQ_ERR_FROZEN`: if the Property object is frozen.
-    /// - `OPENDAQ_ERR_IGNORED`: if the `value` is the same as the default, or the previously written value. Stores the provided `value` into an internal dictionary of property name and value pairs. This property value can later be retrieved through the corresponding getter method when invoked with the same `propertyName`. The provided `value` must adhere to the restrictions of the corresponding Property (that bears the name `propertyName`). If such a Property is part of the Property object, the setter call will fail. Some restrictions include: - The core type of the value must match that of the Property Value type. - If the Property is a numeric type, the value must be equal or greater than the Min value, and equal or smaller than the Max value. - If the Property is Read-only, the setter will fail. - The value will be validated by the Property validator causing the setter method to fail if validation is unsuccessful. - The value will be coerced to fit the coercion expression of the Property coercer before being written into the local dictionary of property values. Setting the value of a Property will override either its default value or the value that was set beforehand. @subsection patterns Behaviour patterns of note - When setting the value of a Property with the Selection values field configured (a Selection property), the `value` must be an integer type, and acts as an index/key into the list/dictionary of Selection values. - If the Property is a Reference property (the Referenced property field is configured), the `value` is actually written under the key of the referenced Property, not the one specified through the `propertyName` argument. - When setting a list or dictionary type property, the list items and dictionary keys and items must be homogeneous, and of the same type as specified by the item and key type of the Property. - Setting a Property value will invoke the corresponding `onPropertyValueWrite` event. @subsection value_set_child_property_objects Child Property objects The Property value setter allows for direct configuration of any child Property objects. To set the Property value of a child Property object, the `propertyName` parameter should be of the format: "childName.propertyName". This pattern can also be used to access nested properties - for example "childName1.childName2.childName3.propertyName".
+    /// - `OPENDAQ_ERR_IGNORED`: if the `value` is the same as the default, or the previously written value.
     ///
     /// Calls the openDAQ C function `daqPropertyObject_setPropertyValue()`.
     pub fn set_property_value(&self, property_name: &str, value: impl Into<Value>) -> Result<()> {
@@ -6356,11 +6941,12 @@ impl PropertyValueEventArgs {
 
 impl Property {
     /// Creates a boolean Property object with a default value and Visible state.
+    /// The Property Value type is `ctBool`. Note that the defaultValue and visible parameters can be EvalValues.
     ///
     /// # Parameters
     /// - `name`: The name of the Property.
     /// - `default_value`: The boolean default value. Can be an EvalValue.
-    /// - `visible`: If true, the Property is visible. Can be an EvalValue. The Property Value type is `ctBool`. Note that the defaultValue and visible parameters can be EvalValues.
+    /// - `visible`: If true, the Property is visible. Can be an EvalValue.
     ///
     /// Calls the openDAQ C function `daqProperty_createBoolProperty()`.
     pub fn bool(name: &str, default_value: bool, visible: bool) -> Result<Property> {
@@ -6374,11 +6960,18 @@ impl Property {
     }
 
     /// Creates a dictionary Property object with a default value and Visible state.
+    /// The Property Value type is `ctDict`. The visible parameter can be an EvalValue. The dictionary passed as
+    /// default value must have homogeneous key and value lists.
+    ///
+    /// The Property's Item type field will be set according to defaultValue dictionary Item type. The same goes for
+    /// the Key type.
+    ///
+    /// TODO: defaultValue can be an EvalValue once dictionaries are supported.
     ///
     /// # Parameters
     /// - `name`: The name of the Property.
     /// - `default_value`: The dictionary default value.
-    /// - `visible`: If true, the Property is visible.  Can be an EvalValue. The Property Value type is `ctDict`. The visible parameter can be an EvalValue. The dictionary passed as default value must have homogeneous key and value lists. The Property's Item type field will be set according to defaultValue dictionary Item type. The same goes for the Key type. TODO: defaultValue can be an EvalValue once dictionaries are supported.
+    /// - `visible`: If true, the Property is visible.  Can be an EvalValue.
     ///
     /// Calls the openDAQ C function `daqProperty_createDictProperty()`.
     pub fn dict(name: &str, default_value: impl Into<Value>, visible: bool) -> Result<Property> {
@@ -6392,11 +6985,12 @@ impl Property {
     }
 
     /// Creates an Enumeration Property object with a default value and its visible state.
+    /// The Property Value type is `ctEnumeration`.
     ///
     /// # Parameters
     /// - `name`: The name of the Property.
     /// - `default_value`: The default structure value.
-    /// - `visible`: If true, the Property is visible. Can be an EvalValue. The Property Value type is `ctEnumeration`.
+    /// - `visible`: If true, the Property is visible. Can be an EvalValue.
     ///
     /// Calls the openDAQ C function `daqProperty_createEnumerationProperty()`.
     pub fn enumeration(name: &str, default_value: &Enumeration, visible: bool) -> Result<Property> {
@@ -6409,11 +7003,12 @@ impl Property {
     }
 
     /// Creates a floating point value Property object with a default value and Visible state.
+    /// The Property Value type is `ctFloat`. Note that the defaultValue and visible parameters can be EvalValues.
     ///
     /// # Parameters
     /// - `name`: The name of the Property.
     /// - `default_value`: The float default value. Can be an EvalValue.
-    /// - `visible`: If true, the Property is visible. Can be an EvalValue. The Property Value type is `ctFloat`. Note that the defaultValue and visible parameters can be EvalValues.
+    /// - `visible`: If true, the Property is visible. Can be an EvalValue.
     ///
     /// Calls the openDAQ C function `daqProperty_createFloatProperty()`.
     pub fn float(name: &str, default_value: f64, visible: bool) -> Result<Property> {
@@ -6426,12 +7021,15 @@ impl Property {
         Ok(unsafe { crate::marshal::require_object::<Property>(__obj as *mut _, "daqProperty_createFloatProperty") }?)
     }
 
-    /// Creates a function- or procedure-type Property object. Requires the a CallableInfo object to specify the argument type/count and function return type.
+    /// Creates a function- or procedure-type Property object. Requires the a CallableInfo object
+    /// to specify the argument type/count and function return type.
+    /// The Property Value type is `ctFunction` or `ctProc`, depending on if `callableInfo` contains information
+    /// on the return type or not. Note that the visible parameter can be an EvalValue.
     ///
     /// # Parameters
     /// - `name`: The name of the Property.
     /// - `callable_info`: Information about the callable argument type/count and return type.
-    /// - `visible`: If true, the Property is visible. Can be an EvalValue. The Property Value type is `ctFunction` or `ctProc`, depending on if `callableInfo` contains information on the return type or not. Note that the visible parameter can be an EvalValue.
+    /// - `visible`: If true, the Property is visible. Can be an EvalValue.
     ///
     /// Calls the openDAQ C function `daqProperty_createFunctionProperty()`.
     pub fn function(name: &str, callable_info: &CallableInfo, visible: bool) -> Result<Property> {
@@ -6444,11 +7042,12 @@ impl Property {
     }
 
     /// Creates an integer Property object with a default value and Visible state.
+    /// The Property Value type is `ctInt`. Note that the defaultValue and visible parameters can be EvalValues.
     ///
     /// # Parameters
     /// - `name`: The name of the Property.
     /// - `default_value`: The integer default value. Can be an EvalValue.
-    /// - `visible`: If true, the Property is visible. Can be an EvalValue. The Property Value type is `ctInt`. Note that the defaultValue and visible parameters can be EvalValues.
+    /// - `visible`: If true, the Property is visible. Can be an EvalValue.
     ///
     /// Calls the openDAQ C function `daqProperty_createIntProperty()`.
     pub fn int(name: &str, default_value: i64, visible: bool) -> Result<Property> {
@@ -6462,11 +7061,15 @@ impl Property {
     }
 
     /// Creates a list Property object with a default value and Visible state.
+    /// The Property Value type is `ctList`. Note that the defaultValue and visible parameters can be EvalValues.
+    /// The list passed as `defaultValue` must be homogeneous.
+    ///
+    /// The Property's Item type field will be set according to defaultValue list type.
     ///
     /// # Parameters
     /// - `name`: The name of the Property.
     /// - `default_value`: The list default value. Can be an EvalValue.
-    /// - `visible`: If true, the Property is visible. Can be an EvalValue. The Property Value type is `ctList`. Note that the defaultValue and visible parameters can be EvalValues. The list passed as `defaultValue` must be homogeneous. The Property's Item type field will be set according to defaultValue list type.
+    /// - `visible`: If true, the Property is visible. Can be an EvalValue.
     ///
     /// Calls the openDAQ C function `daqProperty_createListProperty()`.
     pub fn list(name: &str, default_value: impl Into<Value>, visible: bool) -> Result<Property> {
@@ -6480,10 +7083,15 @@ impl Property {
     }
 
     /// Creates an object-type Property object with a default value and optional Visible state.
+    /// The Property Value type is `ctObject`. Object properties cannot be have any metadata other than
+    /// their name, description, and default value configured. The PropertyObject default value can only
+    /// be a base PropertyObject type (not a descendant type).
+    ///
+    /// If the defaultValue is not specified, it will automatically be configured to an empty Property Object.
     ///
     /// # Parameters
     /// - `name`: The name of the Property.
-    /// - `default_value`: The Property object default value. The Property Value type is `ctObject`. Object properties cannot be have any metadata other than their name, description, and default value configured. The PropertyObject default value can only be a base PropertyObject type (not a descendant type). If the defaultValue is not specified, it will automatically be configured to an empty Property Object.
+    /// - `default_value`: The Property object default value.
     ///
     /// Calls the openDAQ C function `daqProperty_createObjectProperty()`.
     pub fn object(name: &str, default_value: &PropertyObject) -> Result<Property> {
@@ -6495,11 +7103,14 @@ impl Property {
     }
 
     /// Creates a ratio Property object with a default value and Visible state.
+    /// The Property Value type is `ctRatio`. Note that the visible parameter can be an EvalValue.
+    ///
+    /// TODO: defaultValue can be an EvalValue once ratios are supported.
     ///
     /// # Parameters
     /// - `name`: The name of the Property.
     /// - `default_value`: The ratio default value.
-    /// - `visible`: If true, the Property is visible. Can be an EvalValue. The Property Value type is `ctRatio`. Note that the visible parameter can be an EvalValue. TODO: defaultValue can be an EvalValue once ratios are supported.
+    /// - `visible`: If true, the Property is visible. Can be an EvalValue.
     ///
     /// Calls the openDAQ C function `daqProperty_createRatioProperty()`.
     pub fn ratio(name: &str, default_value: Ratio, visible: bool) -> Result<Property> {
@@ -6512,7 +7123,8 @@ impl Property {
         Ok(unsafe { crate::marshal::require_object::<Property>(__obj as *mut _, "daqProperty_createRatioProperty") }?)
     }
 
-    /// Creates a Reference Property object that points at a property specified in the `referencedProperty` parameter.
+    /// Creates a Reference Property object that points at a property specified in the `referencedProperty`
+    /// parameter.
     ///
     /// # Parameters
     /// - `name`: The name of the Property.
@@ -6527,13 +7139,15 @@ impl Property {
         Ok(unsafe { crate::marshal::require_object::<Property>(__obj as *mut _, "daqProperty_createReferenceProperty") }?)
     }
 
-    /// Creates a Selection Property object with a list of selection values. The default value is an integer index into the default selected value.
+    /// Creates a Selection Property object with a list of selection values. The default value
+    /// is an integer index into the default selected value.
+    /// The Property Value type is `ctInt`.
     ///
     /// # Parameters
     /// - `name`: The name of the Property.
     /// - `selection_values`: The list of selectable values.
     /// - `default_value`: The default index into the list of selection values.
-    /// - `visible`: If true, the Property is visible. Can be an EvalValue. The Property Value type is `ctInt`.
+    /// - `visible`: If true, the Property is visible. Can be an EvalValue.
     ///
     /// Calls the openDAQ C function `daqProperty_createSelectionProperty()`.
     pub fn selection(name: &str, selection_values: impl Into<Value>, default_value: i64, visible: bool) -> Result<Property> {
@@ -6547,13 +7161,15 @@ impl Property {
         Ok(unsafe { crate::marshal::require_object::<Property>(__obj as *mut _, "daqProperty_createSelectionProperty") }?)
     }
 
-    /// Creates a Selection Property object with a dictionary of selection values. The default value is an integer key into the provided dictionary.
+    /// Creates a Selection Property object with a dictionary of selection values. The default value
+    /// is an integer key into the provided dictionary.
+    /// The Property Value type is `ctInt`. The key type of the Selection values dictionary must be `ctInt`.
     ///
     /// # Parameters
     /// - `name`: The name of the Property.
     /// - `selection_values`: The dictionary of selectable values. The key type must be `ctInt`.
     /// - `default_value`: The default key into the list of selection values.
-    /// - `visible`: If true, the Property is visible. Can be an EvalValue. The Property Value type is `ctInt`. The key type of the Selection values dictionary must be `ctInt`.
+    /// - `visible`: If true, the Property is visible. Can be an EvalValue.
     ///
     /// Calls the openDAQ C function `daqProperty_createSparseSelectionProperty()`.
     pub fn sparse_selection(name: &str, selection_values: impl Into<Value>, default_value: i64, visible: bool) -> Result<Property> {
@@ -6568,11 +7184,12 @@ impl Property {
     }
 
     /// Creates a string Property object with a default value and Visible state.
+    /// The Property Value type is `ctString`. Note that the defaultValue and visible parameters can be EvalValues.
     ///
     /// # Parameters
     /// - `name`: The name of the Property.
     /// - `default_value`: The integer default value. Can be an EvalValue.
-    /// - `visible`: If true, the Property is visible. Can be an EvalValue. The Property Value type is `ctString`. Note that the defaultValue and visible parameters can be EvalValues.
+    /// - `visible`: If true, the Property is visible. Can be an EvalValue.
     ///
     /// Calls the openDAQ C function `daqProperty_createStringProperty()`.
     pub fn string(name: &str, default_value: &str, visible: bool) -> Result<Property> {
@@ -6586,11 +7203,12 @@ impl Property {
     }
 
     /// Creates a Struct Property object with a default value and its visible state.
+    /// The Property Value type is `ctStruct`.
     ///
     /// # Parameters
     /// - `name`: The name of the Property.
     /// - `default_value`: The default structure value.
-    /// - `visible`: If true, the Property is visible. Can be an EvalValue. The Property Value type is `ctStruct`.
+    /// - `visible`: If true, the Property is visible. Can be an EvalValue.
     ///
     /// Calls the openDAQ C function `daqProperty_createStructProperty()`.
     pub fn struct_(name: &str, default_value: &Struct, visible: bool) -> Result<Property> {
@@ -6602,7 +7220,8 @@ impl Property {
         Ok(unsafe { crate::marshal::require_object::<Property>(__obj as *mut _, "daqProperty_createStructProperty") }?)
     }
 
-    /// Gets the Callable information objects of the Property that specifies the argument and return types of the callable object stored as the Property value.
+    /// Gets the Callable information objects of the Property that specifies the argument and return types
+    /// of the callable object stored as the Property value.
     ///
     /// # Returns
     /// - `callable`: The Callable info object.
@@ -6616,9 +7235,10 @@ impl Property {
     }
 
     /// Gets the coercer of the Property.
+    /// Used to coerce a value written to the corresponding Property value to the constraints specified by the coercer.
     ///
     /// # Returns
-    /// - `coercer`: The coercer. Used to coerce a value written to the corresponding Property value to the constraints specified by the coercer.
+    /// - `coercer`: The coercer.
     ///
     /// Calls the openDAQ C function `daqProperty_getCoercer()`.
     pub fn coercer(&self) -> Result<Option<Coercer>> {
@@ -6628,7 +7248,8 @@ impl Property {
         Ok(unsafe { crate::marshal::take_object::<Coercer>(__coercer as *mut _) })
     }
 
-    /// Gets the Default value of the Property. The Default value must always be configured for a Property to be in a valid state. Exceptions are Function/Procedure and Reference properties.
+    /// Gets the Default value of the Property. The Default value must always be configured for a Property to be
+    /// in a valid state. Exceptions are Function/Procedure and Reference properties.
     ///
     /// # Returns
     /// - `value`: The Default value of the Property.
@@ -6667,7 +7288,8 @@ impl Property {
         Ok(__is_referenced != 0)
     }
 
-    /// Gets the Item type of the Property. Configured only if the Value type is `ctDict` or `ctList`. If so, the item types of the list/dictionary must match the Property's Item type.
+    /// Gets the Item type of the Property. Configured only if the Value type is `ctDict` or `ctList`. If so,
+    /// the item types of the list/dictionary must match the Property's Item type.
     ///
     /// # Returns
     /// - `type`: The Item type of list/dictionary properties.
@@ -6680,7 +7302,8 @@ impl Property {
         Ok(crate::marshal::enum_out(CoreType::from_raw(__type_), "daqProperty_getItemType")?)
     }
 
-    /// Gets the Key type of the Property. Configured only if the Value type is `ctDict`. If so, the key type of the dictionary Property values must match the Property's Key type.
+    /// Gets the Key type of the Property. Configured only if the Value type is `ctDict`. If so,
+    /// the key type of the dictionary Property values must match the Property's Key type.
     ///
     /// # Returns
     /// - `type`: The Key type of dictionary properties.
@@ -6719,7 +7342,8 @@ impl Property {
         Ok(unsafe { crate::value::take_number(__min, "daqProperty_getMinValue") }?)
     }
 
-    /// Gets the Name of the Property. The names of Properties in a Property object must be unique. The name is used as the key to the corresponding Property value when getting/setting the value.
+    /// Gets the Name of the Property. The names of Properties in a Property object must be unique.
+    /// The name is used as the key to the corresponding Property value when getting/setting the value.
     ///
     /// # Returns
     /// - `name`: The Name of the Property.
@@ -6733,61 +7357,72 @@ impl Property {
     }
 
     /// Gets the event object that is triggered when the corresponding Property value is read.
+    /// The event arguments contain a reference to the property object, as well as a function allowing for the read
+    /// value to be overridden.
     ///
     /// # Returns
-    /// - `event`: The On-read event. The event arguments contain a reference to the property object, as well as a function allowing for the read value to be overridden.
+    /// - `event`: The On-read event.
     ///
     /// Calls the openDAQ C function `daqProperty_getOnPropertyValueRead()`.
-    pub fn on_property_value_read(&self) -> Result<Option<Event>> {
+    pub fn on_property_value_read(&self) -> Result<crate::TypedEvent<PropertyObject, PropertyValueEventArgs>> {
         let mut __event: *mut sys::daqEvent = std::ptr::null_mut();
         let __code = unsafe { (crate::sys::api().daqProperty_getOnPropertyValueRead)(self.as_raw() as *mut _, &mut __event) };
         check(__code, "daqProperty_getOnPropertyValueRead")?;
-        Ok(unsafe { crate::marshal::take_object::<Event>(__event as *mut _) })
+        Ok(crate::TypedEvent::new(unsafe { crate::marshal::require_object::<Event>(__event as *mut _, "daqProperty_getOnPropertyValueRead") }?))
     }
 
     /// Gets the event object that is triggered when a value is written to the corresponding Property value.
+    /// The event arguments contain a reference to the property object, as well as a function allowing for the written
+    /// value to be overridden.
     ///
     /// # Returns
-    /// - `event`: The On-write event. The event arguments contain a reference to the property object, as well as a function allowing for the written value to be overridden.
+    /// - `event`: The On-write event.
     ///
     /// Calls the openDAQ C function `daqProperty_getOnPropertyValueWrite()`.
-    pub fn on_property_value_write(&self) -> Result<Option<Event>> {
+    pub fn on_property_value_write(&self) -> Result<crate::TypedEvent<PropertyObject, PropertyValueEventArgs>> {
         let mut __event: *mut sys::daqEvent = std::ptr::null_mut();
         let __code = unsafe { (crate::sys::api().daqProperty_getOnPropertyValueWrite)(self.as_raw() as *mut _, &mut __event) };
         check(__code, "daqProperty_getOnPropertyValueWrite")?;
-        Ok(unsafe { crate::marshal::take_object::<Event>(__event as *mut _) })
+        Ok(crate::TypedEvent::new(unsafe { crate::marshal::require_object::<Event>(__event as *mut _, "daqProperty_getOnPropertyValueWrite") }?))
     }
 
-    /// Gets the event triggered when a user retrieves the selection values field. Allows for overriding the returned value.
+    /// Gets the event triggered when a user retrieves the selection values field. Allows for overriding
+    /// the returned value.
+    /// There should at any point be a single listener that overrides the returned value. Any listeners are expected
+    /// to always configure the returned value via the Property metadata read arguments object.
     ///
     /// # Returns
-    /// - `event`: The `onRead` event triggered when suggested values are read. There should at any point be a single listener that overrides the returned value. Any listeners are expected to always configure the returned value via the Property metadata read arguments object.
+    /// - `event`: The `onRead` event triggered when suggested values are read.
     ///
     /// Calls the openDAQ C function `daqProperty_getOnSelectionValuesRead()`.
-    pub fn on_selection_values_read(&self) -> Result<Option<Event>> {
+    pub fn on_selection_values_read(&self) -> Result<crate::TypedEvent<Property, BaseObject>> {
         let mut __event: *mut sys::daqEvent = std::ptr::null_mut();
         let __code = unsafe { (crate::sys::api().daqProperty_getOnSelectionValuesRead)(self.as_raw() as *mut _, &mut __event) };
         check(__code, "daqProperty_getOnSelectionValuesRead")?;
-        Ok(unsafe { crate::marshal::take_object::<Event>(__event as *mut _) })
+        Ok(crate::TypedEvent::new(unsafe { crate::marshal::require_object::<Event>(__event as *mut _, "daqProperty_getOnSelectionValuesRead") }?))
     }
 
-    /// Gets the event triggered when a user retrieves the suggested values field. Allows for overriding the returned value.
+    /// Gets the event triggered when a user retrieves the suggested values field. Allows for overriding
+    /// the returned value.
+    /// There should at any point be a single listener that overrides the returned value. Any listeners are expected
+    /// to always configure the returned value via the Property metadata read arguments object.
     ///
     /// # Returns
-    /// - `event`: The `onRead` event triggered when suggested values are read. There should at any point be a single listener that overrides the returned value. Any listeners are expected to always configure the returned value via the Property metadata read arguments object.
+    /// - `event`: The `onRead` event triggered when suggested values are read.
     ///
     /// Calls the openDAQ C function `daqProperty_getOnSuggestedValuesRead()`.
-    pub fn on_suggested_values_read(&self) -> Result<Option<Event>> {
+    pub fn on_suggested_values_read(&self) -> Result<crate::TypedEvent<Property, BaseObject>> {
         let mut __event: *mut sys::daqEvent = std::ptr::null_mut();
         let __code = unsafe { (crate::sys::api().daqProperty_getOnSuggestedValuesRead)(self.as_raw() as *mut _, &mut __event) };
         check(__code, "daqProperty_getOnSuggestedValuesRead")?;
-        Ok(unsafe { crate::marshal::take_object::<Event>(__event as *mut _) })
+        Ok(crate::TypedEvent::new(unsafe { crate::marshal::require_object::<Event>(__event as *mut _, "daqProperty_getOnSuggestedValuesRead") }?))
     }
 
     /// Gets the type of the Property.
+    /// The type of the Property is a combination of the CoreType and the additional property types.
     ///
     /// # Returns
-    /// - `type`: The type of the Property. The type of the Property is a combination of the CoreType and the additional property types.
+    /// - `type`: The type of the Property.
     ///
     /// Calls the openDAQ C function `daqProperty_getPropertyType()`.
     pub fn property_type(&self) -> Result<PropertyType> {
@@ -6798,9 +7433,10 @@ impl Property {
     }
 
     /// Used to determine whether the Property is a read-only property or not.
+    /// Read-only Property values can still be modified by using the `PropertyObjectProtected` interface methods.
     ///
     /// # Returns
-    /// - `read_only`: True if the Property is a read-only property; false otherwise. Read-only Property values can still be modified by using the `PropertyObjectProtected` interface methods.
+    /// - `read_only`: True if the Property is a read-only property; false otherwise.
     ///
     /// Calls the openDAQ C function `daqProperty_getReadOnly()`.
     pub fn read_only(&self) -> Result<bool> {
@@ -6810,10 +7446,12 @@ impl Property {
         Ok(__read_only != 0)
     }
 
-    /// Gets the referenced property. If set, all getters except for the `Name`, `Referenced property`, and `Is referenced` getters will return the value of the `Referenced property`.
+    /// Gets the referenced property. If set, all getters except for the `Name`, `Referenced property`, and
+    /// `Is referenced` getters will return the value of the `Referenced property`.
+    /// If the Property is not bound to a Property object this call will not be able to return the Referenced property.
     ///
     /// # Returns
-    /// - `property`: The referenced property. If the Property is not bound to a Property object this call will not be able to return the Referenced property.
+    /// - `property`: The referenced property.
     ///
     /// Calls the openDAQ C function `daqProperty_getReferencedProperty()`.
     pub fn referenced_property(&self) -> Result<Option<Property>> {
@@ -6823,7 +7461,8 @@ impl Property {
         Ok(unsafe { crate::marshal::take_object::<Property>(__property as *mut _) })
     }
 
-    /// Gets the list or dictionary of selection values. If the list/dictionary is not empty, the property is a Selection property, and must have the Value type `ctInt`.
+    /// Gets the list or dictionary of selection values. If the list/dictionary is not empty, the property
+    /// is a Selection property, and must have the Value type `ctInt`.
     ///
     /// # Returns
     /// - `values`: The list/dictionary of possible selection values.
@@ -6849,10 +7488,12 @@ impl Property {
         Ok(unsafe { crate::marshal::take_object::<StructType>(__struct_type as *mut _) })
     }
 
-    /// Gets the list of Suggested values. Contains values that are the optimal settings for the corresponding Property value. These values, however, are not enforced when setting a new Property value.
+    /// Gets the list of Suggested values. Contains values that are the optimal settings for the corresponding
+    /// Property value. These values, however, are not enforced when setting a new Property value.
+    /// Only numerical and string-type properties can have suggested values.
     ///
     /// # Returns
-    /// - `values`: The Suggested values of the Property. Only numerical and string-type properties can have suggested values.
+    /// - `values`: The Suggested values of the Property.
     ///
     /// Calls the openDAQ C function `daqProperty_getSuggestedValues()`.
     pub fn suggested_values(&self) -> Result<Vec<Value>> {
@@ -6876,9 +7517,10 @@ impl Property {
     }
 
     /// Gets the validator of the Property.
+    /// Used to validate whether a value written to the corresponding Property value is valid or not.
     ///
     /// # Returns
-    /// - `validator`: The validator. Used to validate whether a value written to the corresponding Property value is valid or not.
+    /// - `validator`: The validator.
     ///
     /// Calls the openDAQ C function `daqProperty_getValidator()`.
     pub fn validator(&self) -> Result<Option<Validator>> {
@@ -6889,12 +7531,14 @@ impl Property {
     }
 
     /// Gets the value of the Property. Available only if the Property is bound to a Property object.
+    /// The call is equivalent to calling `getPropertyValue` on the Property object and all the limitations
+    /// and implications of that call still apply.
     ///
     /// # Parameters
     /// - `value`: The Property value.
     ///
     /// # Returns
-    /// OPENDAQ_ERR_NO_OWNER if the Property is not bound to a Property object. The call is equivalent to calling `getPropertyValue` on the Property object and all the limitations and implications of that call still apply.
+    /// OPENDAQ_ERR_NO_OWNER if the Property is not bound to a Property object.
     ///
     /// Calls the openDAQ C function `daqProperty_getValue()`.
     pub fn value(&self) -> Result<Value> {
@@ -6904,7 +7548,8 @@ impl Property {
         Ok(unsafe { crate::value::take_value(__value, "daqProperty_getValue") }?)
     }
 
-    /// Gets the Value type of the Property. Values written to the corresponding Property value must be of the same type.
+    /// Gets the Value type of the Property. Values written to the corresponding Property value
+    /// must be of the same type.
     ///
     /// # Returns
     /// - `type`: The value type.
@@ -6931,12 +7576,14 @@ impl Property {
     }
 
     /// Sets the value of the Property. Available only if the Property is bound to a Property object.
+    /// The call is equivalent to calling `getPropertyValue` on the Property object and all the limitations
+    /// and implications of that call still apply.
     ///
     /// # Parameters
     /// - `value`: The Property value.
     ///
     /// # Returns
-    /// OPENDAQ_ERR_NO_OWNER if the Property is not bound to a Property object. The call is equivalent to calling `getPropertyValue` on the Property object and all the limitations and implications of that call still apply.
+    /// OPENDAQ_ERR_NO_OWNER if the Property is not bound to a Property object.
     ///
     /// Calls the openDAQ C function `daqProperty_setValue()`.
     pub fn set_value(&self, value: impl Into<Value>) -> Result<()> {
@@ -6984,9 +7631,11 @@ impl RatioObject {
     }
 
     /// Simplifies rational number if possible and returns the simplified ratio as a new object.
+    /// Call this method to reduce stored rational number to the lowest terms possible.
+    /// Example: 10/100 is reduced to 1/10.
     ///
     /// # Returns
-    /// - `simplified_ratio`: the simplified ratio. Call this method to reduce stored rational number to the lowest terms possible. Example: 10/100 is reduced to 1/10.
+    /// - `simplified_ratio`: the simplified ratio.
     ///
     /// Calls the openDAQ C function `daqRatio_simplify()`.
     pub fn simplify(&self) -> Result<Option<Ratio>> {
@@ -7016,7 +7665,8 @@ impl SearchFilter {
         Ok(__accepts != 0)
     }
 
-    /// Creates a "conjunction" search filter that combines 2 filters, accepting an object only if both filters accept it. "Visit children" returns `true` only if both filters do so.
+    /// Creates a "conjunction" search filter that combines 2 filters, accepting an object only if both filters accept it.
+    /// "Visit children" returns `true` only if both filters do so.
     ///
     /// # Parameters
     /// - `left`: The first argument of the conjunction operation.
@@ -7054,6 +7704,12 @@ impl SearchFilter {
         Ok(unsafe { crate::marshal::require_object::<SearchFilter>(__obj as *mut _, "daqSearchFilter_createCustomSearchFilter") }?)
     }
 
+    /// Creates a search filter that accepts components that do not have any of the excluded tags. "Visit children"
+    /// always returns `true`.
+    ///
+    /// # Parameters
+    /// - `excluded_tags`: A list of strings containing the tags that a component must not have to be accepted.
+    ///
     /// Calls the openDAQ C function `daqSearchFilter_createExcludedTagsSearchFilter()`.
     pub fn excluded_tags(excluded_tags: impl Into<Value>) -> Result<SearchFilter> {
         let __excluded_tags = crate::value::to_daq(&excluded_tags.into())?;
@@ -7063,6 +7719,12 @@ impl SearchFilter {
         Ok(unsafe { crate::marshal::require_object::<SearchFilter>(__obj as *mut _, "daqSearchFilter_createExcludedTagsSearchFilter") }?)
     }
 
+    /// Creates a search filter that accepts components that implement the interface with the given interface ID. "Visit children"
+    /// always returns `true`.
+    ///
+    /// # Parameters
+    /// - `intf_id`: The interface ID that should be implemented by accepted components.
+    ///
     /// Calls the openDAQ C function `daqSearchFilter_createInterfaceIdSearchFilter()`.
     pub fn interface_id(intf_id: crate::IntfID) -> Result<SearchFilter> {
         let mut __obj: *mut sys::daqSearchFilter = std::ptr::null_mut();
@@ -7071,6 +7733,12 @@ impl SearchFilter {
         Ok(unsafe { crate::marshal::require_object::<SearchFilter>(__obj as *mut _, "daqSearchFilter_createInterfaceIdSearchFilter") }?)
     }
 
+    /// Creates a search filter that accepts components with the specified local ID. "Visit children"
+    /// always returns `true`.
+    ///
+    /// # Parameters
+    /// - `local_id`: The local ID of the accepted components.
+    ///
     /// Calls the openDAQ C function `daqSearchFilter_createLocalIdSearchFilter()`.
     pub fn local_id(local_id: &str) -> Result<SearchFilter> {
         let __local_id = crate::marshal::make_string(local_id)?;
@@ -7080,7 +7748,8 @@ impl SearchFilter {
         Ok(unsafe { crate::marshal::require_object::<SearchFilter>(__obj as *mut _, "daqSearchFilter_createLocalIdSearchFilter") }?)
     }
 
-    /// Creates a search filter that negates the "accepts object" result of the filter provided as construction argument. Does not negate the "visit children" result.
+    /// Creates a search filter that negates the "accepts object" result of the filter provided as construction argument.
+    /// Does not negate the "visit children" result.
     ///
     /// # Parameters
     /// - `filter`: The filter of which results should be negated.
@@ -7093,7 +7762,8 @@ impl SearchFilter {
         Ok(unsafe { crate::marshal::require_object::<SearchFilter>(__obj as *mut _, "daqSearchFilter_createNotSearchFilter") }?)
     }
 
-    /// Creates a "disjunction" search filter that combines 2 filters, accepting an object if any of the two filters accepts it. "Visit children" returns `true` if any of the two filters accepts does so.
+    /// Creates a "disjunction" search filter that combines 2 filters, accepting an object if any of the two filters accepts it.
+    /// "Visit children" returns `true` if any of the two filters accepts does so.
     ///
     /// # Parameters
     /// - `left`: The first argument of the disjunction operation.
@@ -7107,7 +7777,9 @@ impl SearchFilter {
         Ok(unsafe { crate::marshal::require_object::<SearchFilter>(__obj as *mut _, "daqSearchFilter_createOrSearchFilter") }?)
     }
 
-    /// Creates a search filter that indicates that the search method should recursively search through the object's child elements. This filter constructor should always be the final filter wrapper, and should not be used as a constructor argument for another filter.
+    /// Creates a search filter that indicates that the search method should recursively search through the object's child elements.
+    /// This filter constructor should always be the final filter wrapper, and should not be used as a constructor argument
+    /// for another filter.
     ///
     /// # Parameters
     /// - `filter`: The filter to be wrapped with a "recursive" flag.
@@ -7120,6 +7792,12 @@ impl SearchFilter {
         Ok(unsafe { crate::marshal::require_object::<SearchFilter>(__obj as *mut _, "daqSearchFilter_createRecursiveSearchFilter") }?)
     }
 
+    /// Creates a search filter that accepts components that have all the required tags. "Visit children"
+    /// always returns `true`.
+    ///
+    /// # Parameters
+    /// - `required_tags`: A list of strings containing the tags that a component must have to be accepted.
+    ///
     /// Calls the openDAQ C function `daqSearchFilter_createRequiredTagsSearchFilter()`.
     pub fn required_tags(required_tags: impl Into<Value>) -> Result<SearchFilter> {
         let __required_tags = crate::value::to_daq(&required_tags.into())?;
@@ -7129,6 +7807,9 @@ impl SearchFilter {
         Ok(unsafe { crate::marshal::require_object::<SearchFilter>(__obj as *mut _, "daqSearchFilter_createRequiredTagsSearchFilter") }?)
     }
 
+    /// Creates a search filter that accepts only visible components. "Visit children" returns `true`
+    /// only if the component being evaluated is visible.
+    ///
     /// Calls the openDAQ C function `daqSearchFilter_createVisibleSearchFilter()`.
     pub fn visible() -> Result<SearchFilter> {
         let mut __obj: *mut sys::daqSearchFilter = std::ptr::null_mut();
@@ -7176,9 +7857,11 @@ impl StringObject {
     }
 
     /// Gets a string value stored in the object.
+    /// Call this method to extract the string value that is stored in the object. Method extracts the
+    /// value as a pointer to 8-bit char type.
     ///
     /// # Returns
-    /// OPENDAQ_SUCCESS if succeeded, error code otherwise. Call this method to extract the string value that is stored in the object. Method extracts the value as a pointer to 8-bit char type.
+    /// OPENDAQ_SUCCESS if succeeded, error code otherwise.
     /// - `value`: Stored string value.
     ///
     /// Calls the openDAQ C function `daqString_getCharPtr()`.
@@ -7190,9 +7873,11 @@ impl StringObject {
     }
 
     /// Gets length of string.
+    /// Call this method to get the length of the string. Null char terminator is not included in
+    /// the size of the string.
     ///
     /// # Returns
-    /// OPENDAQ_SUCCESS if succeeded, error code otherwise. Call this method to get the length of the string. Null char terminator is not included in the size of the string.
+    /// OPENDAQ_SUCCESS if succeeded, error code otherwise.
     /// - `size`: The size of the string.
     ///
     /// Calls the openDAQ C function `daqString_getLength()`.
@@ -7320,9 +8005,11 @@ impl Struct {
     }
 
     /// Gets a list of all Struct field names.
+    /// The list of names will be of equal length to the list of values. Additionally, the name of a field at any given
+    /// index corresponds to the value stored in the list of values.
     ///
     /// # Returns
-    /// - `names`: The list of field names. The list of names will be of equal length to the list of values. Additionally, the name of a field at any given index corresponds to the value stored in the list of values.
+    /// - `names`: The list of field names.
     ///
     /// Calls the openDAQ C function `daqStruct_getFieldNames()`.
     pub fn field_names(&self) -> Result<Vec<String>> {
@@ -7333,9 +8020,11 @@ impl Struct {
     }
 
     /// Gets a list of all Struct field values.
+    /// The list of names will be of equal length to the list of values. Additionally, the name of a field at any given
+    /// index corresponds to the value stored in the list of values.
     ///
     /// # Returns
-    /// - `values`: The list of field values. The list of names will be of equal length to the list of values. Additionally, the name of a field at any given index corresponds to the value stored in the list of values.
+    /// - `values`: The list of field values.
     ///
     /// Calls the openDAQ C function `daqStruct_getFieldValues()`.
     pub fn field_values(&self) -> Result<Vec<Value>> {
@@ -7379,13 +8068,15 @@ impl Struct {
 
 impl TypeManager {
     /// Adds a type to the manager.
+    /// The type name must be unique and. If a Property object class specifies a parent class,
+    /// then the parent class must be added before it.
     ///
     /// # Parameters
     /// - `type`: The Type to be added.
     ///
     /// # Errors
     /// - `OPENDAQ_ERR_ALREADYEXISTS`: if a type with the same name is already added.
-    /// - `OPENDAQ_ERR_INVALIDPARAMETER`: if either the type name is an empty string. The type name must be unique and. If a Property object class specifies a parent class, then the parent class must be added before it.
+    /// - `OPENDAQ_ERR_INVALIDPARAMETER`: if either the type name is an empty string.
     ///
     /// Calls the openDAQ C function `daqTypeManager_addType()`.
     pub fn add_type(&self, type_: &Type) -> Result<()> {
@@ -7453,12 +8144,14 @@ impl TypeManager {
     }
 
     /// Removes the type from the manager.
+    /// The removed class must not be a parent of another added class. If it is, those classes must be removed
+    /// before it.
     ///
     /// # Parameters
     /// - `type_name`: The type's name.
     ///
     /// # Errors
-    /// - `OPENDAQ_ERR_NOTFOUND`: if the class is not registered. The removed class must not be a parent of another added class. If it is, those classes must be removed before it.
+    /// - `OPENDAQ_ERR_NOTFOUND`: if the class is not registered.
     ///
     /// Calls the openDAQ C function `daqTypeManager_removeType()`.
     pub fn remove_type(&self, type_name: &str) -> Result<()> {
@@ -7523,10 +8216,12 @@ impl UnitBuilder {
         Ok(unsafe { crate::marshal::require_object::<UnitBuilder>(__obj as *mut _, "daqUnitBuilder_createUnitBuilderFromExisting") }?)
     }
 
-    /// Gets the unit ID as defined in \<a href="https://unece.org/trade/cefact/UNLOCODE-Download"\>Codes for Units of Measurement used in International Trade\</a\>.
+    /// Gets the unit ID as defined in \<a href="https://unece.org/trade/cefact/UNLOCODE-Download"\>Codes for Units of Measurement used
+    /// in International Trade\</a\>.
+    /// Returns -1 if the unit id is not available.
     ///
     /// # Returns
-    /// - `id`: The unit ID. Returns -1 if the unit id is not available.
+    /// - `id`: The unit ID.
     ///
     /// Calls the openDAQ C function `daqUnitBuilder_getId()`.
     pub fn id(&self) -> Result<i64> {
@@ -7537,9 +8232,10 @@ impl UnitBuilder {
     }
 
     /// Gets the full name of the unit, i.e. "meters per second".
+    /// `nullptr` if not set.
     ///
     /// # Returns
-    /// - `name`: The unit's full name. `nullptr` if not set.
+    /// - `name`: The unit's full name.
     ///
     /// Calls the openDAQ C function `daqUnitBuilder_getName()`.
     pub fn name(&self) -> Result<String> {
@@ -7550,9 +8246,10 @@ impl UnitBuilder {
     }
 
     /// Gets the quantity represented by the unit, i.e. "Velocity"
+    /// `nullptr` if not set.
     ///
     /// # Returns
-    /// - `quantity`: The unit's quantity. `nullptr` if not set.
+    /// - `quantity`: The unit's quantity.
     ///
     /// Calls the openDAQ C function `daqUnitBuilder_getQuantity()`.
     pub fn quantity(&self) -> Result<String> {
@@ -7575,10 +8272,12 @@ impl UnitBuilder {
         Ok(unsafe { crate::marshal::take_string(__symbol) })
     }
 
-    /// Sets the unit ID as defined in \<a href="https://unece.org/trade/cefact/UNLOCODE-Download"\>Codes for Units of Measurement used in International Trade\</a\>.
+    /// Sets the unit ID as defined in \<a href="https://unece.org/trade/cefact/UNLOCODE-Download"\>Codes for Units of Measurement used
+    /// in International Trade\</a\>.
+    /// The ID should be -1 if the unit is not available.
     ///
     /// # Parameters
-    /// - `id`: The unit ID. The ID should be -1 if the unit is not available.
+    /// - `id`: The unit ID.
     ///
     /// Calls the openDAQ C function `daqUnitBuilder_setId()`.
     pub fn set_id(&self, id: i64) -> Result<()> {
@@ -7649,9 +8348,10 @@ impl Unit {
     }
 
     /// Gets the unit ID as defined in \<a href="https://unece.org/trade/cefact/UNLOCODE-Download"\>Codes for Units of Measurement used in International Trade\</a\>.
+    /// Returns -1 if the unit id is not available.
     ///
     /// # Returns
-    /// - `id`: The unit ID. Returns -1 if the unit id is not available.
+    /// - `id`: The unit ID.
     ///
     /// Calls the openDAQ C function `daqUnit_getId()`.
     pub fn id(&self) -> Result<i64> {
@@ -7662,9 +8362,10 @@ impl Unit {
     }
 
     /// Gets the full name of the unit, i.e. "meters per second".
+    /// `nullptr` if not set.
     ///
     /// # Returns
-    /// - `name`: The unit's full name. `nullptr` if not set.
+    /// - `name`: The unit's full name.
     ///
     /// Calls the openDAQ C function `daqUnit_getName()`.
     pub fn name(&self) -> Result<String> {
@@ -7675,9 +8376,10 @@ impl Unit {
     }
 
     /// Gets the quantity represented by the unit, i.e. "Velocity"
+    /// `nullptr` if not set.
     ///
     /// # Returns
-    /// - `quantity`: The unit's quantity. `nullptr` if not set.
+    /// - `quantity`: The unit's quantity.
     ///
     /// Calls the openDAQ C function `daqUnit_getQuantity()`.
     pub fn quantity(&self) -> Result<String> {
@@ -7703,7 +8405,8 @@ impl Unit {
 }
 
 impl UserInternal {
-    /// Returns the user's password, which can either be in plain text or hashed using the Bcrypt algorithm. Hashed passwords should follow the Modular Crypt Format. For security purposes, hashed passwords are preferred.
+    /// Returns the user's password, which can either be in plain text or hashed using the Bcrypt algorithm.
+    /// Hashed passwords should follow the Modular Crypt Format. For security purposes, hashed passwords are preferred.
     ///
     /// # Parameters
     /// - `password_hash`: \[out\] Returns the user's password, which can either be in plain text or hashed using the Bcrypt algorithm.

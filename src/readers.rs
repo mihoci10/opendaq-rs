@@ -10,19 +10,25 @@
 //! Dimensioned ("2-D") signals -- e.g. FFT amplitude spectra -- pack several
 //! values into each sample.  Reads return [`Samples`], which carries the
 //! sample width alongside the flat data; for plain scalar signals the width
-//! is 1 and `Samples` behaves like a `Vec`.  The width must match the
-//! descriptor the *reader* is currently decoding, which can lag the signal's
-//! (the reader drains a packet queue), so stream readers keep `skip_events`
-//! off by default and track the width from their own descriptor-changed
-//! events.
+//! is 1 and `Samples` behaves like a `Vec`.  openDAQ writes `width` values per
+//! sample into the read buffer, by the descriptor the *reader* is decoding,
+//! which can lag the signal's (the reader drains a packet queue).  The
+//! single-signal readers therefore never skip descriptor-changed events: a
+//! read stops at one, so every read decodes a single descriptor, and the
+//! reader takes the next read's width from the event.  [`MultiReader`]
+//! cannot attribute an event to one of its signals, and reads scalar signals
+//! only.  Every reader's `read` re-reads past an event that ends a read before
+//! any sample, so callers rarely see one, and a new reader's first read
+//! returns data rather than stopping at the signal's initial descriptor.
 
 use std::ffi::c_void;
 use std::marker::PhantomData;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 
 use crate::error::{check, Error, Result};
 use crate::generated::{
-    DataDescriptor, EventPacket, InputPortConfig, Packet, ReaderStatus, Signal,
+    DataDescriptor, EventPacket, InputPortConfig, MultiReaderStatus, Packet, ReaderStatus, Signal,
 };
 use crate::marshal;
 use crate::object::{Interface, Ref};
@@ -154,11 +160,21 @@ fn descriptor_sample_width(descriptor: &DataDescriptor) -> Result<usize> {
     }
 }
 
-fn signal_sample_width(signal: Option<&Signal>) -> usize {
-    match signal.and_then(|s| s.descriptor().ok().flatten()) {
+fn signal_sample_width(signal: &Signal) -> usize {
+    match signal.descriptor().ok().flatten() {
         Some(descriptor) => descriptor_sample_width(&descriptor).unwrap_or(1),
         None => 1,
     }
+}
+
+/// The width a reader built on `port` decodes first: that of the signal
+/// connected to it, if any; an unconnected port gets a descriptor-changed
+/// event, which sets the width, before its first data.
+fn port_sample_width(port: &InputPortConfig) -> usize {
+    port.signal()
+        .ok()
+        .flatten()
+        .map_or(1, |signal| signal_sample_width(&signal))
 }
 
 /// The value sample width announced by a reader status' descriptor-changed
@@ -181,26 +197,31 @@ struct RawRead {
     status: Option<ReaderStatus>,
 }
 
-/// The shared width-tracking read loop (see the module docs): re-reads past
-/// zero-sample descriptor events, caches the width each event announces for
-/// the next batch, and surfaces invalidation as an error.
+/// A multi reader's values and domain stamps, one list per signal.
+type AlignedRead<V, D> = (Vec<Vec<V>>, Vec<Vec<D>>);
+
+/// How many zero-sample event reads a read passes before it gives up: a
+/// bound on a queue that holds nothing but events.
+const EVENT_REREADS: usize = 1024;
+
+/// The shared width-tracking read loop (see the module docs): reads with the
+/// width the reader decodes, adopts the width each descriptor-changed event
+/// announces for the reads after it, re-reads past zero-sample events, and
+/// surfaces invalidation as an error.
 fn read_tracking_width<T>(
-    signal: Option<&Signal>,
-    cached_width: &Mutex<Option<usize>>,
+    current_width: &Mutex<usize>,
     mut read_into: impl FnMut(usize) -> Result<(T, RawRead)>,
 ) -> Result<T> {
-    let mut width = cached_width
-        .lock()
-        .unwrap()
-        .unwrap_or_else(|| signal_sample_width(signal));
+    let mut width = current_width.lock().unwrap();
     let mut last = None;
-    for _ in 0..1024 {
-        let (result, raw) = read_into(width)?;
-        let event_width = raw.status.as_ref().and_then(event_value_width);
+    for _ in 0..EVENT_REREADS {
+        let (result, raw) = read_into(*width)?;
+        // The reader decodes the event's descriptor from now on, even when it
+        // cannot convert it: a from_existing reader inherits the width.
+        if let Some(w) = raw.status.as_ref().and_then(event_value_width) {
+            *width = w;
+        }
         if raw.samples_read > 0 {
-            if let Some(w) = event_width {
-                *cached_width.lock().unwrap() = Some(w);
-            }
             return Ok(result);
         }
         // Checked before the event branch: an invalidating event also carries
@@ -210,12 +231,8 @@ fn read_tracking_width<T>(
                 return Err(reader_invalidated());
             }
             if status.read_status()? == ReadStatus::Event {
-                // A zero-sample descriptor-changed event: adopt any new width
-                // and re-read rather than surface an empty result.
-                if let Some(w) = event_width {
-                    width = w;
-                    *cached_width.lock().unwrap() = Some(w);
-                }
+                // A zero-sample descriptor-changed event: re-read rather than
+                // surface an empty result.
                 last = Some(result);
                 continue;
             }
@@ -313,9 +330,6 @@ macro_rules! reader_common_methods {
 pub struct StreamReaderOptions {
     pub read_mode: ReadMode,
     pub timeout_type: ReadTimeoutType,
-    /// Off by default so `read` sees descriptor-changed events and can track
-    /// the value sample width of dimensioned signals.
-    pub skip_events: bool,
 }
 
 impl Default for StreamReaderOptions {
@@ -323,7 +337,6 @@ impl Default for StreamReaderOptions {
         StreamReaderOptions {
             read_mode: ReadMode::Scaled,
             timeout_type: ReadTimeoutType::All,
-            skip_events: false,
         }
     }
 }
@@ -333,17 +346,12 @@ impl Default for StreamReaderOptions {
 /// for domain stamps.
 pub struct StreamReader<V: Sample = f64, D: Sample = i64> {
     inner: Ref,
-    signal: Option<Signal>,
-    width: Mutex<Option<usize>>,
+    width: Mutex<usize>,
     _marker: PhantomData<(V, D)>,
 }
 
 impl<V: Sample, D: Sample> StreamReader<V, D> {
     /// Create a reader over `signal` with default options.
-    ///
-    /// Built through `daqStreamReaderBuilder`, like the other bindings, so
-    /// event skipping is configurable (the plain create call has no such
-    /// parameter).
     pub fn new(signal: &Signal) -> Result<Self> {
         Self::with_options(signal, StreamReaderOptions::default())
     }
@@ -385,8 +393,9 @@ impl<V: Sample, D: Sample> StreamReader<V, D> {
                 (api.daqStreamReaderBuilder_setReadTimeoutType)(b, options.timeout_type as u32),
                 "setReadTimeoutType",
             )?;
+            // Reads must stop at descriptor changes (see the module docs).
             check(
-                (api.daqStreamReaderBuilder_setSkipEvents)(b, u8::from(options.skip_events)),
+                (api.daqStreamReaderBuilder_setSkipEvents)(b, 0),
                 "setSkipEvents",
             )?;
         }
@@ -404,8 +413,7 @@ impl<V: Sample, D: Sample> StreamReader<V, D> {
         })?;
         Ok(StreamReader {
             inner,
-            signal: Some(signal.clone()),
-            width: Mutex::new(None),
+            width: Mutex::new(signal_sample_width(signal)),
             _marker: PhantomData,
         })
     }
@@ -433,8 +441,7 @@ impl<V: Sample, D: Sample> StreamReader<V, D> {
             .ok_or_else(|| Error::new(sys::OPENDAQ_ERR_GENERALERROR, op, None))?;
         Ok(StreamReader {
             inner,
-            signal: None,
-            width: Mutex::new(None),
+            width: Mutex::new(port_sample_width(port)),
             _marker: PhantomData,
         })
     }
@@ -463,8 +470,7 @@ impl<V: Sample, D: Sample> StreamReader<V, D> {
             .ok_or_else(|| Error::new(sys::OPENDAQ_ERR_GENERALERROR, op, None))?;
         Ok(StreamReader {
             inner,
-            signal: invalidated.signal.clone(),
-            width: Mutex::new(None),
+            width: Mutex::new(*invalidated.width.lock().unwrap()),
             _marker: PhantomData,
         })
     }
@@ -480,7 +486,7 @@ impl<V: Sample, D: Sample> StreamReader<V, D> {
     /// be resumed by building a [`StreamReader::from_existing`] reader with
     /// matching read types.
     pub fn read(&self, count: usize, timeout_ms: usize) -> Result<Samples<V>> {
-        read_tracking_width(self.signal.as_ref(), &self.width, |width| {
+        read_tracking_width(&self.width, |width| {
             let mut values = vec![V::default(); count.max(1) * width];
             let mut read = count;
             let mut status: *mut sys::daqReaderStatus = std::ptr::null_mut();
@@ -515,7 +521,7 @@ impl<V: Sample, D: Sample> StreamReader<V, D> {
         count: usize,
         timeout_ms: usize,
     ) -> Result<(Samples<V>, Vec<D>)> {
-        read_tracking_width(self.signal.as_ref(), &self.width, |width| {
+        read_tracking_width(&self.width, |width| {
             let mut values = vec![V::default(); count.max(1) * width];
             let mut domain = vec![D::default(); count.max(1)];
             let mut read = count;
@@ -573,17 +579,16 @@ impl<V: Sample, D: Sample> StreamReader<V, D> {
 /// A reader that always returns the last `history_size` samples of a signal.
 pub struct TailReader<V: Sample = f64, D: Sample = i64> {
     inner: Ref,
-    signal: Option<Signal>,
+    width: Mutex<usize>,
     _marker: PhantomData<(V, D)>,
 }
 
 impl<V: Sample, D: Sample> TailReader<V, D> {
     /// Create a tail reader keeping the last `history_size` samples.
     ///
-    /// Built through `daqTailReaderBuilder` with `skipEvents` on, like the
-    /// other bindings, so the initial descriptor-changed event is skipped and
-    /// the first read already returns data (the direct create call has no
-    /// such parameter).
+    /// A read returns no samples older than the last descriptor change: one
+    /// that reaches a change returns the samples before it, and the next read
+    /// those after it.
     pub fn new(signal: &Signal, history_size: usize) -> Result<Self> {
         let api = sys::api();
         let op = "daqTailReaderBuilder_createTailReaderBuilder";
@@ -616,8 +621,9 @@ impl<V: Sample, D: Sample> TailReader<V, D> {
                 (api.daqTailReaderBuilder_setReadMode)(b, ReadMode::Scaled as u32),
                 "setReadMode",
             )?;
+            // Reads must stop at descriptor changes (see the module docs).
             check(
-                (api.daqTailReaderBuilder_setSkipEvents)(b, 1),
+                (api.daqTailReaderBuilder_setSkipEvents)(b, 0),
                 "setSkipEvents",
             )?;
         }
@@ -635,7 +641,7 @@ impl<V: Sample, D: Sample> TailReader<V, D> {
         })?;
         Ok(TailReader {
             inner,
-            signal: Some(signal.clone()),
+            width: Mutex::new(signal_sample_width(signal)),
             _marker: PhantomData,
         })
     }
@@ -656,51 +662,63 @@ impl<V: Sample, D: Sample> TailReader<V, D> {
 
     /// Read up to `count` of the most recent samples.
     pub fn read(&self, count: usize) -> Result<Samples<V>> {
-        let width = signal_sample_width(self.signal.as_ref());
-        let mut values = vec![V::default(); count.max(1) * width];
-        let mut read = count;
-        let mut status: *mut sys::daqTailReaderStatus = std::ptr::null_mut();
-        check(
-            unsafe {
-                (sys::api().daqTailReader_read)(
-                    self.inner.as_ptr() as *mut _,
-                    values.as_mut_ptr() as *mut c_void,
-                    &mut read,
-                    &mut status,
-                )
-            },
-            "daqTailReader_read",
-        )?;
-        let status = unsafe { marshal::take_object::<ReaderStatus>(status as *mut _) };
-        check_status_valid(status.as_ref())?;
-        values.truncate(read * width);
-        Ok(Samples::new(values, width))
+        read_tracking_width(&self.width, |width| {
+            let mut values = vec![V::default(); count.max(1) * width];
+            let mut read = count;
+            let mut status: *mut sys::daqTailReaderStatus = std::ptr::null_mut();
+            check(
+                unsafe {
+                    (sys::api().daqTailReader_read)(
+                        self.inner.as_ptr() as *mut _,
+                        values.as_mut_ptr() as *mut c_void,
+                        &mut read,
+                        &mut status,
+                    )
+                },
+                "daqTailReader_read",
+            )?;
+            let status = unsafe { marshal::take_object::<ReaderStatus>(status as *mut _) };
+            values.truncate(read * width);
+            Ok((
+                Samples::new(values, width),
+                RawRead {
+                    samples_read: read,
+                    status,
+                },
+            ))
+        })
     }
 
     /// Like [`TailReader::read`], but also reads one domain stamp per sample.
     pub fn read_with_domain(&self, count: usize) -> Result<(Samples<V>, Vec<D>)> {
-        let width = signal_sample_width(self.signal.as_ref());
-        let mut values = vec![V::default(); count.max(1) * width];
-        let mut domain = vec![D::default(); count.max(1)];
-        let mut read = count;
-        let mut status: *mut sys::daqTailReaderStatus = std::ptr::null_mut();
-        check(
-            unsafe {
-                (sys::api().daqTailReader_readWithDomain)(
-                    self.inner.as_ptr() as *mut _,
-                    values.as_mut_ptr() as *mut c_void,
-                    domain.as_mut_ptr() as *mut c_void,
-                    &mut read,
-                    &mut status,
-                )
-            },
-            "daqTailReader_readWithDomain",
-        )?;
-        let status = unsafe { marshal::take_object::<ReaderStatus>(status as *mut _) };
-        check_status_valid(status.as_ref())?;
-        values.truncate(read * width);
-        domain.truncate(read);
-        Ok((Samples::new(values, width), domain))
+        read_tracking_width(&self.width, |width| {
+            let mut values = vec![V::default(); count.max(1) * width];
+            let mut domain = vec![D::default(); count.max(1)];
+            let mut read = count;
+            let mut status: *mut sys::daqTailReaderStatus = std::ptr::null_mut();
+            check(
+                unsafe {
+                    (sys::api().daqTailReader_readWithDomain)(
+                        self.inner.as_ptr() as *mut _,
+                        values.as_mut_ptr() as *mut c_void,
+                        domain.as_mut_ptr() as *mut c_void,
+                        &mut read,
+                        &mut status,
+                    )
+                },
+                "daqTailReader_readWithDomain",
+            )?;
+            let status = unsafe { marshal::take_object::<ReaderStatus>(status as *mut _) };
+            values.truncate(read * width);
+            domain.truncate(read);
+            Ok((
+                (Samples::new(values, width), domain),
+                RawRead {
+                    samples_read: read,
+                    status,
+                },
+            ))
+        })
     }
 }
 
@@ -711,16 +729,12 @@ impl<V: Sample, D: Sample> TailReader<V, D> {
 /// A reader that returns samples in whole blocks of a fixed size.
 pub struct BlockReader<V: Sample = f64, D: Sample = i64> {
     inner: Ref,
+    width: Mutex<usize>,
     _marker: PhantomData<(V, D)>,
 }
 
 impl<V: Sample, D: Sample> BlockReader<V, D> {
     /// Create a block reader returning blocks of `block_size` samples.
-    ///
-    /// Built through `daqBlockReaderBuilder` with `skipEvents` on, like the
-    /// other bindings, so the initial descriptor-changed event is skipped and
-    /// the first read already returns data (the direct create call has no
-    /// such parameter).
     pub fn new(signal: &Signal, block_size: usize) -> Result<Self> {
         let api = sys::api();
         let op = "daqBlockReaderBuilder_createBlockReaderBuilder";
@@ -753,8 +767,9 @@ impl<V: Sample, D: Sample> BlockReader<V, D> {
                 (api.daqBlockReaderBuilder_setReadMode)(b, ReadMode::Scaled as u32),
                 "setReadMode",
             )?;
+            // Reads must stop at descriptor changes (see the module docs).
             check(
-                (api.daqBlockReaderBuilder_setSkipEvents)(b, 1),
+                (api.daqBlockReaderBuilder_setSkipEvents)(b, 0),
                 "setSkipEvents",
             )?;
         }
@@ -772,6 +787,7 @@ impl<V: Sample, D: Sample> BlockReader<V, D> {
         })?;
         Ok(BlockReader {
             inner,
+            width: Mutex::new(signal_sample_width(signal)),
             _marker: PhantomData,
         })
     }
@@ -790,62 +806,80 @@ impl<V: Sample, D: Sample> BlockReader<V, D> {
         Ok(size)
     }
 
-    /// Read up to `count` whole blocks; the result's rows are the blocks.
+    /// Read up to `count` whole blocks; the result's rows are the blocks, of
+    /// `block_size` samples, each of the signal's sample width.
     pub fn read(&self, count: usize, timeout_ms: usize) -> Result<Samples<V>> {
         let block_size = self.block_size()?;
-        let mut values = vec![V::default(); count.max(1) * block_size];
-        let mut read = count;
-        let mut status: *mut sys::daqBlockReaderStatus = std::ptr::null_mut();
-        check(
-            unsafe {
-                (sys::api().daqBlockReader_read)(
-                    self.inner.as_ptr() as *mut _,
-                    values.as_mut_ptr() as *mut c_void,
-                    &mut read,
-                    timeout_ms,
-                    &mut status,
-                )
-            },
-            "daqBlockReader_read",
-        )?;
-        let status = unsafe { marshal::take_object::<ReaderStatus>(status as *mut _) };
-        check_status_valid(status.as_ref())?;
-        values.truncate(read * block_size);
-        Ok(Samples::new(values, block_size))
+        read_tracking_width(&self.width, |width| {
+            let block_values = block_size * width;
+            let mut values = vec![V::default(); count.max(1) * block_values];
+            let mut read = count;
+            let mut status: *mut sys::daqBlockReaderStatus = std::ptr::null_mut();
+            check(
+                unsafe {
+                    (sys::api().daqBlockReader_read)(
+                        self.inner.as_ptr() as *mut _,
+                        values.as_mut_ptr() as *mut c_void,
+                        &mut read,
+                        timeout_ms,
+                        &mut status,
+                    )
+                },
+                "daqBlockReader_read",
+            )?;
+            let status = unsafe { marshal::take_object::<ReaderStatus>(status as *mut _) };
+            values.truncate(read * block_values);
+            Ok((
+                Samples::new(values, block_values),
+                RawRead {
+                    samples_read: read,
+                    status,
+                },
+            ))
+        })
     }
 
-    /// Like [`BlockReader::read`], with the domain stamps read in blocks too.
+    /// Like [`BlockReader::read`], with the domain stamps, one per sample,
+    /// read in blocks too.
     pub fn read_with_domain(
         &self,
         count: usize,
         timeout_ms: usize,
     ) -> Result<(Samples<V>, Samples<D>)> {
         let block_size = self.block_size()?;
-        let mut values = vec![V::default(); count.max(1) * block_size];
-        let mut domain = vec![D::default(); count.max(1) * block_size];
-        let mut read = count;
-        let mut status: *mut sys::daqBlockReaderStatus = std::ptr::null_mut();
-        check(
-            unsafe {
-                (sys::api().daqBlockReader_readWithDomain)(
-                    self.inner.as_ptr() as *mut _,
-                    values.as_mut_ptr() as *mut c_void,
-                    domain.as_mut_ptr() as *mut c_void,
-                    &mut read,
-                    timeout_ms,
-                    &mut status,
-                )
-            },
-            "daqBlockReader_readWithDomain",
-        )?;
-        let status = unsafe { marshal::take_object::<ReaderStatus>(status as *mut _) };
-        check_status_valid(status.as_ref())?;
-        values.truncate(read * block_size);
-        domain.truncate(read * block_size);
-        Ok((
-            Samples::new(values, block_size),
-            Samples::new(domain, block_size),
-        ))
+        read_tracking_width(&self.width, |width| {
+            let block_values = block_size * width;
+            let mut values = vec![V::default(); count.max(1) * block_values];
+            let mut domain = vec![D::default(); count.max(1) * block_size];
+            let mut read = count;
+            let mut status: *mut sys::daqBlockReaderStatus = std::ptr::null_mut();
+            check(
+                unsafe {
+                    (sys::api().daqBlockReader_readWithDomain)(
+                        self.inner.as_ptr() as *mut _,
+                        values.as_mut_ptr() as *mut c_void,
+                        domain.as_mut_ptr() as *mut c_void,
+                        &mut read,
+                        timeout_ms,
+                        &mut status,
+                    )
+                },
+                "daqBlockReader_readWithDomain",
+            )?;
+            let status = unsafe { marshal::take_object::<ReaderStatus>(status as *mut _) };
+            values.truncate(read * block_values);
+            domain.truncate(read * block_size);
+            Ok((
+                (
+                    Samples::new(values, block_values),
+                    Samples::new(domain, block_size),
+                ),
+                RawRead {
+                    samples_read: read,
+                    status,
+                },
+            ))
+        })
     }
 }
 
@@ -853,16 +887,35 @@ impl<V: Sample, D: Sample> BlockReader<V, D> {
 // Multi reader
 // ---------------------------------------------------------------------------
 
-/// A reader over several signals at once, aligned on a common domain.
+/// A reader over several scalar signals at once, aligned on a common domain.
 /// `read` fills one buffer per signal and returns one `Vec` per signal.
+///
+/// A dimensioned signal is refused, and so is a descriptor change that makes
+/// one of the signals dimensioned: the reader then fails every read, as it
+/// cannot tell which signal's buffer would need the room.  Read such signals
+/// with a [`StreamReader`] each.
 pub struct MultiReader<V: Sample = f64, D: Sample = i64> {
     inner: Ref,
     signal_count: usize,
+    dimensioned: AtomicBool,
     _marker: PhantomData<(V, D)>,
 }
 
+fn dimensioned_signal() -> Error {
+    Error::new(
+        sys::OPENDAQ_ERR_INVALIDSTATE,
+        "opendaq::MultiReader",
+        Some(
+            "a MultiReader reads scalar signals only, and one of its signals has several \
+             values per sample; read it with a StreamReader"
+                .into(),
+        ),
+    )
+}
+
 impl<V: Sample, D: Sample> MultiReader<V, D> {
-    /// Create a multi reader over `signals` with default options.
+    /// Create a multi reader over `signals` with default options; fails when
+    /// one of them is dimensioned.
     ///
     /// Calls the openDAQ C function `daqMultiReader_createMultiReader()`.
     pub fn new(signals: &[Signal]) -> Result<Self> {
@@ -884,11 +937,127 @@ impl<V: Sample, D: Sample> MultiReader<V, D> {
         )?;
         let inner = unsafe { Ref::from_owned(reader as *mut c_void) }
             .ok_or_else(|| Error::new(sys::OPENDAQ_ERR_GENERALERROR, op, None))?;
+        // Checked once the reader holds its descriptors: a later change
+        // arrives as an event, which `checked_status` inspects.
+        if signals
+            .iter()
+            .any(|signal| signal_sample_width(signal) != 1)
+        {
+            return Err(dimensioned_signal());
+        }
         Ok(MultiReader {
             inner,
             signal_count: signals.len(),
+            dimensioned: AtomicBool::new(false),
             _marker: PhantomData,
         })
+    }
+
+    fn check_scalar(&self) -> Result<()> {
+        if self.dimensioned.load(Ordering::Acquire) {
+            return Err(dimensioned_signal());
+        }
+        Ok(())
+    }
+
+    /// Takes a read's status and fails on an invalid reader, or on an event
+    /// that makes a signal dimensioned, after which no read is safe; true
+    /// when the read ended at an event.
+    fn checked_status(&self, status: *mut sys::daqMultiReaderStatus) -> Result<bool> {
+        let status = unsafe { marshal::take_object::<MultiReaderStatus>(status as *mut _) };
+        let Some(status) = status else {
+            return Ok(false);
+        };
+        check_status_valid(Some(&status))?;
+        if status.read_status()? != ReadStatus::Event {
+            return Ok(false);
+        }
+        let widths = status.event_packets()?.into_values().filter_map(|packet| {
+            let descriptor = match packet.parameters().ok()?.get("DataDescriptor")? {
+                Value::Object(o) => o.try_cast::<DataDescriptor>()?,
+                _ => return None,
+            };
+            descriptor_sample_width(&descriptor).ok()
+        });
+        if widths.into_iter().any(|width| width != 1) {
+            self.dimensioned.store(true, Ordering::Release);
+            return Err(dimensioned_signal());
+        }
+        Ok(true)
+    }
+
+    /// Reads into one value buffer per signal, and one domain buffer per
+    /// signal when `with_domain`; re-reads past events that end a read before
+    /// its first sample, as the single-signal readers do.
+    fn read_aligned(
+        &self,
+        count: usize,
+        timeout_ms: usize,
+        with_domain: bool,
+    ) -> Result<AlignedRead<V, D>> {
+        self.check_scalar()?;
+        fn buffers<T: Sample>(lists: usize, len: usize) -> Vec<Vec<T>> {
+            (0..lists).map(|_| vec![T::default(); len]).collect()
+        }
+        let domain_lists = if with_domain { self.signal_count } else { 0 };
+        let mut values: Vec<Vec<V>> = buffers(self.signal_count, count.max(1));
+        let mut domain: Vec<Vec<D>> = buffers(domain_lists, count.max(1));
+        let mut value_ptrs: Vec<*mut c_void> = values
+            .iter_mut()
+            .map(|b| b.as_mut_ptr() as *mut c_void)
+            .collect();
+        let mut domain_ptrs: Vec<*mut c_void> = domain
+            .iter_mut()
+            .map(|b| b.as_mut_ptr() as *mut c_void)
+            .collect();
+        let api = sys::api();
+        let reader = self.inner.as_ptr() as *mut _;
+        let mut read = 0;
+        for _ in 0..EVENT_REREADS {
+            read = count;
+            let mut status: *mut sys::daqMultiReaderStatus = std::ptr::null_mut();
+            let values_out = value_ptrs.as_mut_ptr() as *mut c_void;
+            if with_domain {
+                let domain_out = domain_ptrs.as_mut_ptr() as *mut c_void;
+                check(
+                    unsafe {
+                        (api.daqMultiReader_readWithDomain)(
+                            reader,
+                            values_out,
+                            domain_out,
+                            &mut read,
+                            timeout_ms,
+                            &mut status,
+                        )
+                    },
+                    "daqMultiReader_readWithDomain",
+                )?;
+            } else {
+                check(
+                    unsafe {
+                        (api.daqMultiReader_read)(
+                            reader,
+                            values_out,
+                            &mut read,
+                            timeout_ms,
+                            &mut status,
+                        )
+                    },
+                    "daqMultiReader_read",
+                )?;
+            }
+            let at_event = self.checked_status(status)?;
+            if read > 0 || !at_event {
+                break;
+            }
+        }
+        for buffer in &mut values {
+            buffer.truncate(read);
+        }
+        for buffer in &mut domain {
+            buffer.truncate(read);
+        }
+        Ok((values, domain))
     }
 
     reader_common_methods!();
@@ -896,33 +1065,7 @@ impl<V: Sample, D: Sample> MultiReader<V, D> {
     /// Read up to `count` aligned samples, returning one `Vec` per signal
     /// (all of the same length, the count actually read).
     pub fn read(&self, count: usize, timeout_ms: usize) -> Result<Vec<Vec<V>>> {
-        let mut buffers: Vec<Vec<V>> = (0..self.signal_count)
-            .map(|_| vec![V::default(); count.max(1)])
-            .collect();
-        let mut pointers: Vec<*mut c_void> = buffers
-            .iter_mut()
-            .map(|b| b.as_mut_ptr() as *mut c_void)
-            .collect();
-        let mut read = count;
-        let mut status: *mut sys::daqMultiReaderStatus = std::ptr::null_mut();
-        check(
-            unsafe {
-                (sys::api().daqMultiReader_read)(
-                    self.inner.as_ptr() as *mut _,
-                    pointers.as_mut_ptr() as *mut c_void,
-                    &mut read,
-                    timeout_ms,
-                    &mut status,
-                )
-            },
-            "daqMultiReader_read",
-        )?;
-        let status = unsafe { marshal::take_object::<ReaderStatus>(status as *mut _) };
-        check_status_valid(status.as_ref())?;
-        for buffer in &mut buffers {
-            buffer.truncate(read);
-        }
-        Ok(buffers)
+        Ok(self.read_aligned(count, timeout_ms, false)?.0)
     }
 
     /// Like [`MultiReader::read`], but also reads the per-signal domain stamps.
@@ -932,44 +1075,7 @@ impl<V: Sample, D: Sample> MultiReader<V, D> {
         count: usize,
         timeout_ms: usize,
     ) -> Result<(Vec<Vec<V>>, Vec<Vec<D>>)> {
-        let mut values: Vec<Vec<V>> = (0..self.signal_count)
-            .map(|_| vec![V::default(); count.max(1)])
-            .collect();
-        let mut domain: Vec<Vec<D>> = (0..self.signal_count)
-            .map(|_| vec![D::default(); count.max(1)])
-            .collect();
-        let mut value_ptrs: Vec<*mut c_void> = values
-            .iter_mut()
-            .map(|b| b.as_mut_ptr() as *mut c_void)
-            .collect();
-        let mut domain_ptrs: Vec<*mut c_void> = domain
-            .iter_mut()
-            .map(|b| b.as_mut_ptr() as *mut c_void)
-            .collect();
-        let mut read = count;
-        let mut status: *mut sys::daqMultiReaderStatus = std::ptr::null_mut();
-        check(
-            unsafe {
-                (sys::api().daqMultiReader_readWithDomain)(
-                    self.inner.as_ptr() as *mut _,
-                    value_ptrs.as_mut_ptr() as *mut c_void,
-                    domain_ptrs.as_mut_ptr() as *mut c_void,
-                    &mut read,
-                    timeout_ms,
-                    &mut status,
-                )
-            },
-            "daqMultiReader_readWithDomain",
-        )?;
-        let status = unsafe { marshal::take_object::<ReaderStatus>(status as *mut _) };
-        check_status_valid(status.as_ref())?;
-        for buffer in &mut values {
-            buffer.truncate(read);
-        }
-        for buffer in &mut domain {
-            buffer.truncate(read);
-        }
-        Ok((values, domain))
+        self.read_aligned(count, timeout_ms, true)
     }
 
     /// The common domain's origin (an ISO-8601 epoch string).

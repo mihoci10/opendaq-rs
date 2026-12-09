@@ -10,7 +10,10 @@ use crate::value::{Complex, Ratio, Value};
 use crate::generated::*;
 use std::ffi::c_char;
 
-/// Channels represent physical sensors of openDAQ devices. Internally they are standard function blocks with an additional option to provide a list of tags.
+/// Channels represent physical sensors of openDAQ devices. Internally
+/// they are standard function blocks with an additional option to provide a list of
+/// tags.
+///
 /// Wrapper over the openDAQ `daqChannel` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -55,6 +58,7 @@ impl crate::value::FromDaqOwned for Channel {
 }
 
 /// Provides information about the function block.
+///
 /// Wrapper over the openDAQ `daqFunctionBlockType` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -98,7 +102,11 @@ impl crate::value::FromDaqOwned for FunctionBlockType {
     }
 }
 
-/// Recorders represent objects which record input data to a persistent storage medium such as a file, database, or cloud storage bucket. Recorders implement the `IRecorder` interface and may expose additional properties for configuring the storage (such as file type, storage location, etc.). tags.
+/// Recorders represent objects which record input data to a persistent storage medium such
+/// as a file, database, or cloud storage bucket. Recorders implement the `IRecorder` interface and
+/// may expose additional properties for configuring the storage (such as file type, storage
+/// location, etc.). tags.
+///
 /// Wrapper over the openDAQ `daqRecorder` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -165,7 +173,8 @@ impl FunctionBlockType {
 }
 
 impl Recorder {
-    /// Checks whether data from connected signals is currently being recorded to the persistent storage medium.
+    /// Checks whether data from connected signals is currently being recorded to the
+    /// persistent storage medium.
     ///
     /// # Parameters
     /// - `is_recording`: A pointer to a boolean which is populated with the recording state.

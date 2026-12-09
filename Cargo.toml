@@ -1,8 +1,8 @@
 [package]
 name = "opendaq"
-version = "0.1.1"
+version = "0.2.0"
 edition = "2021"
-rust-version = "1.77"
+rust-version = "1.88"
 authors = ["Miha Krajnc"]
 description = "Safe Rust bindings for openDAQ, the open-source data acquisition SDK"
 license = "MIT"
@@ -14,6 +14,9 @@ readme = "README.md"
 exclude = ["tools/", ".github/", "Makefile", "bin/", "tmp/", "dist/"]
 
 [dependencies]
-libloading = "0.8"
-sha2 = "0.10"
+libloading = "0.9"
+sha2 = "0.11"
 thiserror = "2"
+
+[workspace]
+members = ["opendaq-module"]

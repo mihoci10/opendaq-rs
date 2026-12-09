@@ -15,8 +15,8 @@
 //!
 //! Lifetime: openDAQ offers no destruction hook for a callable, so a
 //! closure-backed [`crate::Procedure`] / [`crate::FunctionObject`] pins its
-//! slot for the life of the process.  Event-handler slots are returned to the
-//! pool by [`crate::Event::unsubscribe`].
+//! slot for the life of the process.  An event handler's slot returns to the
+//! pool once nothing references the handler (see [`crate::EventHandler::from_fn`]).
 
 use std::ffi::c_void;
 use std::sync::{Arc, Mutex};
@@ -63,10 +63,15 @@ impl<T: ?Sized> Pool<T> {
     }
 
     fn free(&self, index: usize) {
-        let mut slots = self.slots.lock().unwrap();
-        if let Some(slot) = slots.get_mut(index) {
-            *slot = None;
-        }
+        let closure = self
+            .slots
+            .lock()
+            .unwrap()
+            .get_mut(index)
+            .and_then(Option::take);
+        // Dropped after the lock is released: the closure's captures may call
+        // back into openDAQ, and from there into this pool.
+        drop(closure);
     }
 
     /// The closure at `index`; cloned out so the registry lock is not held

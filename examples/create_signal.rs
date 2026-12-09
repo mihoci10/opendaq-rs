@@ -12,25 +12,24 @@ use std::f64::consts::PI;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use opendaq::{
-    DataDescriptor, DataDescriptorBuilder, DataPacket, DataRule, Instance, Ratio, ReadTimeoutType,
-    SampleType, SignalConfig, StreamReader, StreamReaderOptions, TickConverter, Unit,
+    DataDescriptor, DataDescriptorBuilder, DataPacket, DataRule, Instance, Ratio, SampleType,
+    SignalConfig, StreamReader, TickConverter, Unit,
 };
 
 const SAMPLES_PER_SECOND: usize = 5;
 const TICK_RESOLUTION: Ratio = Ratio::new(1, 1000); // seconds per tick (1 ms)
 const TICKS_PER_SAMPLE: i64 = 200; // 1 / (5 samples/s * 1/1000 s/tick) = 200 ticks = 200 ms
 
-/// Render nanoseconds since the Unix epoch as a readable UTC time-of-day,
-/// e.g. "21:05:28.400000".
+/// Nanoseconds since the Unix epoch as a UTC time of day, e.g. "21:05:28.400000".
 fn time_of_day(unix_nanos: i128) -> String {
-    let nanos = unix_nanos.rem_euclid(86_400 * 1_000_000_000);
-    let seconds = nanos / 1_000_000_000;
-    let micros = (nanos % 1_000_000_000) / 1_000;
+    let micros = unix_nanos.div_euclid(1_000);
+    let seconds = micros.div_euclid(1_000_000).rem_euclid(86_400);
     format!(
-        "{:02}:{:02}:{:02}.{micros:06}",
+        "{:02}:{:02}:{:02}.{:06}",
         seconds / 3600,
         seconds / 60 % 60,
-        seconds % 60
+        seconds % 60,
+        micros.rem_euclid(1_000_000)
     )
 }
 
@@ -87,18 +86,11 @@ fn main() -> opendaq::Result<()> {
     signal.set_descriptor(&value_descriptor)?;
     signal.set_domain_signal(&domain_signal)?;
 
-    let reader = StreamReader::<f64, i64>::with_options(
-        &signal,
-        StreamReaderOptions {
-            timeout_type: ReadTimeoutType::Any,
-            ..Default::default()
-        },
-    )?;
+    let reader = StreamReader::<f64, i64>::new(&signal)?;
 
-    // Stream a few seconds of a 5 Hz signal in real time.  Each one-second
-    // batch is one packet of 5 samples; the ticks stay contiguous across
-    // batches (batch k starts at start_tick + k*1000 ms), so the whole run is
-    // an unbroken 5 Hz stream anchored to when the program started.
+    // Stream a 5 Hz signal in real time, one packet of 5 samples a second.
+    // The ticks continue across packets, so the run is one unbroken stream
+    // anchored to when the program started.
     let batches = 3;
     let start_tick = now_ticks();
     let to_timestamp = TickConverter::from_signal(&signal)?;
@@ -120,7 +112,7 @@ fn main() -> opendaq::Result<()> {
             &samples,
         )?;
 
-        let (values, ticks) = reader.read_with_domain(100, 1000)?;
+        let (values, ticks) = reader.read_with_domain(SAMPLES_PER_SECOND, 1000)?;
         for (value, tick) in values.iter().zip(&ticks) {
             println!(
                 "  {}  ->  {value:.4}",

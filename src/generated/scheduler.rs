@@ -10,8 +10,6 @@ use crate::value::{Complex, Ratio, Value};
 use crate::generated::*;
 use std::ffi::c_char;
 
-/// @ingroup opendaq_scheduler_components
-/// @addtogroup opendaq_awaitable Awaitable
 /// Wrapper over the openDAQ `daqAwaitable` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -55,7 +53,9 @@ impl crate::value::FromDaqOwned for Awaitable {
     }
 }
 
-/// Represents a way to get a string representation of a graph usually in some diagram description language like DOT, mermaid or D2.
+/// Represents a way to get a string representation of a graph
+/// usually in some diagram description language like DOT, mermaid or D2.
+///
 /// Wrapper over the openDAQ `daqGraphVisualization` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -99,7 +99,10 @@ impl crate::value::FromDaqOwned for GraphVisualization {
     }
 }
 
-/// A packaged callback with possible continuations and dependencies that can be arranged in a dependency graph (directed acyclic graph). The task is not executed directly but only when the graph is scheduled for execution and all dependencies have been satisfied.
+/// A packaged callback with possible continuations and dependencies that can
+/// be arranged in a dependency graph (directed acyclic graph). The task is not executed directly but only
+/// when the graph is scheduled for execution and all dependencies have been satisfied.
+///
 /// Wrapper over the openDAQ `daqTask` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -144,6 +147,7 @@ impl crate::value::FromDaqOwned for Task {
 }
 
 /// A dependency graph (directed acyclic graph) of tasks that can be scheduled for execution on a Scheduler.
+///
 /// Wrapper over the openDAQ `daqTaskGraph` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -188,6 +192,7 @@ impl crate::value::FromDaqOwned for TaskGraph {
 }
 
 /// A lightweight implementation of callback used in scheduler for worker tasks.
+///
 /// Wrapper over the openDAQ `daqWork` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -245,7 +250,8 @@ impl Awaitable {
         Ok(__canceled != 0)
     }
 
-    /// Waits until the awaitable has a valid result and retrieves it or re-throws the exception that occurred during the execution.
+    /// Waits until the awaitable has a valid result and retrieves it or
+    /// re-throws the exception that occurred during the execution.
     ///
     /// # Returns
     /// - `result`: The execution result if any otherwise `nullptr.`
@@ -347,7 +353,8 @@ impl Task {
         Ok(())
     }
 
-    /// Sets the continuation to only execute after this task completes. Be careful of forming cycles as tasks whose dependencies cannot be satisfied will never execute.
+    /// Sets the continuation to only execute after this task completes.
+    /// Be careful of forming cycles as tasks whose dependencies cannot be satisfied will never execute.
     ///
     /// # Parameters
     /// - `continuation`: The task that should wait for this one to complete.

@@ -19,18 +19,12 @@ fn main() -> opendaq::Result<()> {
     let device = instance.add_device("daqref://device0")?.expect("device");
 
     let sum = function_property(&device, "Protected.Sum")?;
-    println!(
-        "Protected.Sum(7, 5)   = {}",
-        sum.call(&[Value::from(7), Value::from(5)])?
-    );
-    println!(
-        "Protected.Sum(40, 2)  = {}",
-        sum.call(&[Value::from(40), Value::from(2)])?
-    );
-    println!(
-        "Protected.Sum(100, 1) = {}",
-        function_property(&device, "Protected.Sum")?.call(&[Value::from(100), Value::from(1)])?
-    );
+    for (a, b) in [(7, 5), (40, 2), (100, 1)] {
+        println!(
+            "Protected.Sum({a}, {b}) = {}",
+            sum.call(&[Value::from(a), Value::from(b)])?
+        );
+    }
 
     // SumList takes a single argument: a list of numbers.
     let sum_list = function_property(&device, "Protected.SumList")?;

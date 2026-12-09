@@ -10,8 +10,6 @@ use crate::value::{Complex, Ratio, Value};
 use crate::generated::*;
 use std::ffi::c_char;
 
-/// @ingroup opendaq_server_capability
-/// @addtogroup opendaq_address_info Address info
 /// Wrapper over the openDAQ `daqAddressInfo` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -55,8 +53,6 @@ impl crate::value::FromDaqOwned for AddressInfo {
     }
 }
 
-/// @ingroup opendaq_server_capability
-/// @addtogroup opendaq_address_info Address info
 /// Wrapper over the openDAQ `daqAddressInfoBuilder` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -143,8 +139,6 @@ impl crate::value::FromDaqOwned for AddressInfoPrivate {
     }
 }
 
-/// @ingroup opendaq_server_capability
-/// @addtogroup opendaq_connected_client_info Connected client info
 /// Wrapper over the openDAQ `daqConnectedClientInfo` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -189,17 +183,21 @@ impl crate::value::FromDaqOwned for ConnectedClientInfo {
 }
 
 /// Provides access to private methods for managing the Device's connection statuses.
+///
 /// Enables adding, removing, and updating statuses stored in the connection status container.
 /// Statuses are identified by unique connection strings and can be accessed via
 /// IComponentStatusContainer using name aliases. A configuration status, accessible via alias "ConfigurationStatus",
 /// is unique per container and cannot be removed if added.
+///
 /// On the other hand, multiple streaming statuses are supported, one per each streaming source attached to the device.
 /// Aliases for these follow the pattern "StreamingStatus_n," with optional protocol-based prefixes (e.g.,
 /// "OpenDAQNativeStreamingStatus_1", "OpenDAQLTStreamingStatus_2", "StreamingStatus_3" etc.).
+///
 /// "ConnectionStatusChanged" Core events are triggered whenever there is a change in the connection status of the openDAQ Device,
 /// including parameters such as status name alias, value, protocol type, connection string, and streaming
 /// object (nullptr for configuration statuses). Removing streaming statuses also triggers said Core event with
 /// "Removed" as the value and nullptr for the streaming object parameters.
+///
 /// Wrapper over the openDAQ `daqConnectionStatusContainerPrivate` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -243,7 +241,11 @@ impl crate::value::FromDaqOwned for ConnectionStatusContainerPrivate {
     }
 }
 
-/// Represents an openDAQ device. The device contains a list of signals and physical channels. Some devices support adding function blocks, or connecting to devices. The list of available function blocks/devices can be obtained via the `getAvailable` functions, and added via the `add` functions.
+/// Represents an openDAQ device. The device contains a list of signals and physical channels.
+/// Some devices support adding function blocks, or connecting to devices. The list of available
+/// function blocks/devices can be obtained via the `getAvailable` functions, and added
+/// via the `add` functions.
+///
 /// Devices can be split up into three different types, with each devices supporting one or more:
 /// 1. Physical devices
 /// Physical devices provide access to physical channels. They measure real-world data and send
@@ -259,12 +261,15 @@ impl crate::value::FromDaqOwned for ConnectionStatusContainerPrivate {
 /// and configured. The calculation of function blocks is done on the device itself. The dictionary
 /// of available function block types can be obtained via `getAvailableFunctionBlockTypes`. They
 /// can then be added via `addFunctionBlock`.
+///
 /// All devices also provide access to their Device information, containing metadata such as the
 /// device's serial number, location... They can also be queried for their current domain values
 /// (time) through its device domain.
+///
 /// As each device is a property object, a device has access to all Property object methods, allowing
 /// each device to expose a list of custom properties such as sample rate, scaling factor and many
 /// others. By default, openDAQ devices have the UserName and Location string Properties.
+///
 /// Wrapper over the openDAQ `daqDevice` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -309,15 +314,19 @@ impl crate::value::FromDaqOwned for Device {
 }
 
 /// Contains information about the domain of the device.
+///
 /// The device domain contains a general view into the device's domain data. While devices most often operate
 /// in the time domain, this interface allows for description of any other domain commonly used in signal processing.
 /// For example, common domains include the angle domain, frequency domain, the spatial domain, and the wavelet domain.
+///
 /// The device domain allows for users to query a device for its current domain value via `getTicksSinceOrigin`
 /// and convert that into its domain unit by multiplying the tick count with the resolution. To get the absolute
 /// domain value, we can then also add the value to the Origin, which is most often provided
 /// as a time epoch in the ISO 8601 format.
+///
 /// Note that all devices might note provide a device domain implementation. Such devices cannot be directly queried
 /// for their domain data. In such a case, the domain data can be obtained through the device's output signals.
+///
 /// Wrapper over the openDAQ `daqDeviceDomain` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -361,28 +370,36 @@ impl crate::value::FromDaqOwned for DeviceDomain {
     }
 }
 
-/// Contains standard information about an openDAQ device and device type. The Device Info object is a Property Object, allowing for custom String, Int, Bool, or Float-type properties to be added.
+/// Contains standard information about an openDAQ device and device type. The Device Info object is a
+/// Property Object, allowing for custom String, Int, Bool, or Float-type properties to be added.
+///
 /// The getter methods represent a standardized set of Device properties according to the
 /// OPC UA: Devices standard. Any additional String, Int, Bool, or Float-type properties can be added, using the
 /// appropriate Property Object "add property" method. Any other types of properties are invalid.
 /// Although Integer-type properties are valid additions, Selection properties cannot be added to
 /// Device Info.
+///
 /// As the Device Info object adheres to the OPC UA: Devices standard, it behaves differently than
 /// standard Property Objects. No metadata except the Value Type and Default Value are published
 /// via OPC UA, and this only said Property metadata is visible to any clients.
+///
 /// All fields - default (e.g. platform, manufacturer...) and custom are represented as either:
+///
 /// - String-type properties
 /// - Integer-type properties
 /// - Bool-type properties
 /// - Float type properties
+///
 /// As such, listing all properties via Property Object methods, will return both the
 /// names of the default and custom properties. All default properties are initialized to an empty
 /// string except for RevisionCounter and Position that are integer properties and are
 /// thus initialized to '0'. The names of the properties are written in camelCase - for
 /// example "systemUuid", "parentMacAddress", "manufacturerUri".
+///
 /// If the DeviceInfo object is obtained from a device, or when listing available devices, the
 /// object is frozen (immutable). As such, Property Object setter methods cannot be used
 /// and will fail when called.
+///
 /// Wrapper over the openDAQ `daqDeviceInfo` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -426,10 +443,13 @@ impl crate::value::FromDaqOwned for DeviceInfo {
     }
 }
 
-/// Configuration component of Device info objects. Contains setter methods that are available until the object is frozen.
+/// Configuration component of Device info objects. Contains setter methods that
+/// are available until the object is frozen.
+///
 /// Device info config contains functions that allow for the configuration of Device info objects.
 /// The implementation of `config` also implements the `freeze` function that freezes the object making it
 /// immutable. Once frozen, the setter methods fail as the object can no longer be modified.
+///
 /// Wrapper over the openDAQ `daqDeviceInfoConfig` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -473,8 +493,6 @@ impl crate::value::FromDaqOwned for DeviceInfoConfig {
     }
 }
 
-/// @ingroup opendaq_devices
-/// @addtogroup opendaq_device_info Device info internal
 /// Wrapper over the openDAQ `daqDeviceInfoInternal` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -519,9 +537,12 @@ impl crate::value::FromDaqOwned for DeviceInfoInternal {
 }
 
 /// Interface for managing device network configuration information and settings.
+///
 /// The interface is typically used by the discovery server, if present, to obtain the necessary
 /// information for advertising the device's network configuration capabilities and handling related requests.
+///
 /// The device must be designated as the root device to enable the use of this interface's methods.
+///
 /// Wrapper over the openDAQ `daqDeviceNetworkConfig` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -565,8 +586,6 @@ impl crate::value::FromDaqOwned for DeviceNetworkConfig {
     }
 }
 
-/// @ingroup opendaq_devices
-/// @addtogroup opendaq_device Device private
 /// Wrapper over the openDAQ `daqDevicePrivate` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -610,7 +629,9 @@ impl crate::value::FromDaqOwned for DevicePrivate {
     }
 }
 
-/// Provides information on what device type can be created by a given module. Can be used to obtain the default configuration used when either adding/creating a new device.
+/// Provides information on what device type can be created by a given module. Can be used
+/// to obtain the default configuration used when either adding/creating a new device.
+///
 /// Wrapper over the openDAQ `daqDeviceType` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -654,15 +675,20 @@ impl crate::value::FromDaqOwned for DeviceType {
     }
 }
 
-/// Function blocks perform calculations on inputs/generate data, outputting new data in its output signals as packets.
+/// Function blocks perform calculations on inputs/generate data, outputting new data in its
+/// output signals as packets.
+///
 /// Each function block describes its behaviour and identifiers in its FunctionBlockType structure. It
 /// provides a list of input ports that can be connected to signals that the input port accepts, as well as a
 /// list of output signals that carry the function block's output data.
+///
 /// Additionally, as each function block is a property object, it can define its own set of properties, providing
 /// user-configurable settings. In example, a FFT function block would expose a `blockSize` property, defining the
 /// amount of samples to be used for calculation in each block.
+///
 /// Function blocks also provide a status signal, through which a status packet is sent whenever a connection to a
 /// new input port is formed, or when the status changes.
+///
 /// Wrapper over the openDAQ `daqFunctionBlock` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -707,8 +733,10 @@ impl crate::value::FromDaqOwned for FunctionBlock {
 }
 
 /// Acts as a container for channels and other io folders.
+///
 /// Every device has an IO folder, which allows only other IO folders and
 /// channels as children.
+///
 /// Wrapper over the openDAQ `daqIoFolderConfig` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -752,8 +780,6 @@ impl crate::value::FromDaqOwned for IoFolderConfig {
     }
 }
 
-/// @ingroup opendaq_log_file_info
-/// @addtogroup opendaq_log_file_info log_file_info
 /// Wrapper over the openDAQ `daqLogFileInfo` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -797,8 +823,6 @@ impl crate::value::FromDaqOwned for LogFileInfo {
     }
 }
 
-/// @ingroup opendaq_log_file_info
-/// @addtogroup opendaq_log_file_info log_file_info_builder
 /// Wrapper over the openDAQ `daqLogFileInfoBuilder` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -842,14 +866,19 @@ impl crate::value::FromDaqOwned for LogFileInfoBuilder {
     }
 }
 
-/// Provides an interface to manipulate the configuration of a device's (server's) network interface. Offers methods to update the IP configuration and retrieve the currently active one, if the corresponding feature supported by the device. Additionally, includes a helper method to create a prebuilt property object with valid default configuration.
+/// Provides an interface to manipulate the configuration of a device's (server's) network interface.
+/// Offers methods to update the IP configuration and retrieve the currently active one, if the corresponding feature
+/// supported by the device. Additionally, includes a helper method to create a prebuilt property object with valid default configuration.
+///
 /// The configuration property object, passed as a parameter to said methods, should include the following properties:
+///
 /// - **"dhcp4"**: A boolean property indicating whether DHCP is enabled for IPv4. Defaults to `True` (DHCP enabled).
 /// If set to `False` (DHCP disabled), non-empty static configuration properties are required.
 /// - **"address4"**: A string property specifying the statically assigned IPv4 address in the format `address/netmask` (e.g. 192.168.1.2/24).
 /// This property is ignored when DHCP is enabled for IPv4. However, if DHCP is disabled, the list must include at least one address. Defaults to an empty string.
 /// - **"gateway4"**: A string property specifying the IPv4 gateway address. This is required if DHCP is disabled and ignored otherwise. Defaults to an empty string.
 /// - **"dhcp6"**, **"address6"**, **"gateway6"**: These properties follow the same format and rules as their IPv4 counterparts but apply to IPv6 configuration.
+///
 /// Wrapper over the openDAQ `daqNetworkInterface` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -894,6 +923,7 @@ impl crate::value::FromDaqOwned for NetworkInterface {
 }
 
 /// If set, gives additional information about the reference domain.
+///
 /// Wrapper over the openDAQ `daqReferenceDomainInfo` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -937,12 +967,16 @@ impl crate::value::FromDaqOwned for ReferenceDomainInfo {
     }
 }
 
-/// Represents a server. The server provides access to the openDAQ device. Depend of the implementation, it can support configuring the device, reading configuration, and data streaming.
+/// Represents a server. The server provides access to the openDAQ device.
+/// Depend of the implementation, it can support configuring the device, reading configuration, and data streaming.
+///
 /// We do not make the server directly. But through the instance and module manager. For that reason, the server must be uniquely
 /// defined with "ServerType". The server is then created with the current root device, context and configuration object.
+///
 /// Configuration of the server can be done with custom property object.
 /// The configuration object is created with the corresponding ServerType object (IServerType::createDefaultConfig method).
 /// For example, with a configuration object, we can define connection timeout.
+///
 /// Wrapper over the openDAQ `daqServer` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -986,9 +1020,15 @@ impl crate::value::FromDaqOwned for Server {
     }
 }
 
-/// Represents standard information about a server's capability to support various protocols. The Server Capability object functions as a Property Object, facilitating the inclusion of custom properties of String, Int, Bool, or Float types. This interface serves to store essential details regarding the supported protocol by a device. It adheres to a standardized set of properties, including methods to retrieve information such as the connection string, protocol name, protocol type, connection type, and core events enabled.
+/// Represents standard information about a server's capability to support various protocols.
+/// The Server Capability object functions as a Property Object, facilitating the inclusion of custom properties of String, Int, Bool, or Float types.
+/// This interface serves to store essential details regarding the supported protocol by a device.
+/// It adheres to a standardized set of properties, including methods to retrieve information such as
+/// the connection string, protocol name, protocol type, connection type, and core events enabled.
+///
 /// Additional String, Int, Bool, or Float-type properties can be added using the appropriate Property Object "add property" method.
 /// However, other property types are considered invalid for this interface.
+///
 /// The Server Capability object conforms to a standardized format, ensuring compatibility with communication standards.
 /// For instance, it provides methods to retrieve details like
 /// - the connection string (URL),
@@ -996,6 +1036,7 @@ impl crate::value::FromDaqOwned for Server {
 /// - protocol type (e.g., "Configuration&Streaming", "Streaming"),
 /// - connection type (e.g., IPv4, IPv6),
 /// - core events enabled (indicating communication mode).
+///
 /// Wrapper over the openDAQ `daqServerCapability` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -1082,7 +1123,12 @@ impl crate::value::FromDaqOwned for ServerCapabilityConfig {
     }
 }
 
-/// Represents the client-side part of a streaming service responsible for initiating communication with the openDAQ device streaming server and processing the received data. Wraps the client-side implementation details of the particular data transfer protocol used by openDAQ to send processed/acquired data from devices running an openDAQ Server to an openDAQ Client.
+/// Represents the client-side part of a streaming service responsible for initiating
+/// communication with the openDAQ device streaming server and processing the received data.
+/// Wraps the client-side implementation details of the particular data transfer protocol used by
+/// openDAQ to send processed/acquired data from devices running an openDAQ Server to an
+/// openDAQ Client.
+///
 /// The Streaming is used as a selectable data source for mirrored signals. For this, it
 /// provides methods, allowing mirrored signals to be added/removed dynamically,
 /// to enable/disable the use of Streaming as a data source of these signals.
@@ -1090,20 +1136,24 @@ impl crate::value::FromDaqOwned for ServerCapabilityConfig {
 /// the signal path is enabled when the following conditions are met:
 /// - Streaming object itself is in active state.
 /// - Streaming is selected as an active source of the corresponding signal.
+///
 /// Usually, the data transfer protocol provides information about the signals whose data can be sent
 /// over the protocol. It allows the implementation to reject unsupported signals from being added to
 /// the streaming. Each Streaming object provides the string representation of a connection address
 /// used to connect to the streaming service of the device. This string representation is used as
 /// a unique ID to determine the streaming source for the mirrored signal.
+///
 /// When the generalized client-to-device streaming mechanism is employed, however, the roles are effectively switched:
 /// the server becomes a consumer of signal data, while the client-side Streaming object acts as
 /// the producer, sending signal data over the protocol. In this context, Streaming objects are expected
 /// to exist on the server side as well to interact with mirrored copies of client signals.
 /// In context of client-to-device streaming, in addition to signals, mirrored input ports can also be added or removed
 /// dynamically through the corresponding methods of the Streaming interface, similarly to mirrored signals.
+///
 /// The support for client-to-device streaming can be checked via `getClientToDeviceStreamingEnabled`.
 /// If it is not enabled or not supported by the protocol, the method provides `false` value, and adding or removing
 /// mirrored input ports is not allowed, therefore disabling any client-to-device streaming operations.
+///
 /// Wrapper over the openDAQ `daqStreaming` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -1147,7 +1197,11 @@ impl crate::value::FromDaqOwned for Streaming {
     }
 }
 
-/// Interface representing a Synchronization Component in a Test & Measurement system. A SynchronizationComponent ensures synchronization among measurement devices in the system. It can act as a sync source and/or as a sync output, with each component having one sync input and 0 to n sync outputs.
+/// Interface representing a Synchronization Component in a Test & Measurement system.
+/// A SynchronizationComponent ensures synchronization among measurement devices in the system.
+/// It can act as a sync source and/or as a sync output, with each component having one sync input
+/// and 0 to n sync outputs.
+///
 /// SynchronizationComponents are configured via interfaces, which can include PTP, IRIQ, GPS,
 /// and CLK sync interfaces, among others.
 ///
@@ -1155,6 +1209,7 @@ impl crate::value::FromDaqOwned for Streaming {
 /// Every SynchronizationComponent has at least one interface. Only one interface can be set as an input, while others can be used as sync outputs to synchronize other devices. The configuration of these interfaces and the reading of their status is defined in Part 4.
 /// Depending on the setup, some interfaces may be switched off, and some interfaces may act as sync sources or outputs.
 /// A CLK interface can be used to let a device run in Fre-Run mode, where the device syncs internally to an internal quartz.
+///
 /// Wrapper over the openDAQ `daqSyncComponent` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -1198,7 +1253,9 @@ impl crate::value::FromDaqOwned for SyncComponent {
     }
 }
 
-/// This class manages the lock state of an object, usually a device. A device can be locked either with a specific user or without one. If the device is locked with a specific user, only that user can unlock it. If the device is locked without a user, any user can unlock it.
+/// This class manages the lock state of an object, usually a device. A device can be locked either with a specific user or without one.
+/// If the device is locked with a specific user, only that user can unlock it. If the device is locked without a user, any user can unlock it.
+///
 /// Wrapper over the openDAQ `daqUserLock` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -1293,9 +1350,11 @@ impl AddressInfoBuilder {
     }
 
     /// Gets the reachability status of the address.
+    /// This status is set to "Unknown" by default. For IPv4 address types, the module manager checks
+    /// reachability when querying for available devices.
     ///
     /// # Parameters
-    /// - `address_reachability`: The reachability status of the address. This status is set to "Unknown" by default. For IPv4 address types, the module manager checks reachability when querying for available devices.
+    /// - `address_reachability`: The reachability status of the address.
     ///
     /// Calls the openDAQ C function `daqAddressInfoBuilder_getReachabilityStatus()`.
     pub fn reachability_status(&self) -> Result<AddressReachabilityStatus> {
@@ -1306,9 +1365,10 @@ impl AddressInfoBuilder {
     }
 
     /// Gets the type of the address.
+    /// Currently available address types in the main openDAQ modules are: IPv4 and IPv6.
     ///
     /// # Returns
-    /// - `type`: The type the address. Currently available address types in the main openDAQ modules are: IPv4 and IPv6.
+    /// - `type`: The type the address.
     ///
     /// Calls the openDAQ C function `daqAddressInfoBuilder_getType()`.
     pub fn type_(&self) -> Result<String> {
@@ -1345,9 +1405,11 @@ impl AddressInfoBuilder {
     }
 
     /// Sets the reachability status of the address.
+    /// This status is set to "Unknown" by default. For IPv4 address types, the module manager checks
+    /// reachability when querying for available devices.
     ///
     /// # Parameters
-    /// - `address_reachability`: The reachability status of the address. This status is set to "Unknown" by default. For IPv4 address types, the module manager checks reachability when querying for available devices.
+    /// - `address_reachability`: The reachability status of the address.
     ///
     /// Calls the openDAQ C function `daqAddressInfoBuilder_setReachabilityStatus()`.
     pub fn set_reachability_status(&self, address_reachability: AddressReachabilityStatus) -> Result<()> {
@@ -1357,9 +1419,10 @@ impl AddressInfoBuilder {
     }
 
     /// Sets the type of the address.
+    /// Currently available address types in the main openDAQ modules are: IPv4 and IPv6.
     ///
     /// # Parameters
-    /// - `type`: The type the address. Currently available address types in the main openDAQ modules are: IPv4 and IPv6.
+    /// - `type`: The type the address.
     ///
     /// Calls the openDAQ C function `daqAddressInfoBuilder_setType()`.
     pub fn set_type(&self, type_: &str) -> Result<()> {
@@ -1373,9 +1436,11 @@ impl AddressInfoBuilder {
 
 impl AddressInfoPrivate {
     /// Sets the reachability status of the address, ignoring the "Frozen" status of the address.
+    /// This status is set to "Unknown" by default. For IPv4 address types, the module manager checks
+    /// reachability when querying for available devices.
     ///
     /// # Parameters
-    /// - `address_reachability`: The reachability status of the address. This status is set to "Unknown" by default. For IPv4 address types, the module manager checks reachability when querying for available devices.
+    /// - `address_reachability`: The reachability status of the address.
     ///
     /// Calls the openDAQ C function `daqAddressInfoPrivate_setReachabilityStatusPrivate()`.
     pub fn set_reachability_status_private(&self, address_reachability: AddressReachabilityStatus) -> Result<()> {
@@ -1437,9 +1502,11 @@ impl AddressInfo {
     }
 
     /// Gets the reachability status of the address.
+    /// This status is set to "Unknown" by default. For IPv4 address types, the module manager checks
+    /// reachability when querying for available devices.
     ///
     /// # Parameters
-    /// - `address_reachability`: The reachability status of the address. This status is set to "Unknown" by default. For IPv4 address types, the module manager checks reachability when querying for available devices.
+    /// - `address_reachability`: The reachability status of the address.
     ///
     /// Calls the openDAQ C function `daqAddressInfo_getReachabilityStatus()`.
     pub fn reachability_status(&self) -> Result<AddressReachabilityStatus> {
@@ -1450,9 +1517,10 @@ impl AddressInfo {
     }
 
     /// Gets the type of the address.
+    /// Currently available address types in the main openDAQ modules are: IPv4 and IPv6.
     ///
     /// # Parameters
-    /// - `type`: The type the address. Currently available address types in the main openDAQ modules are: IPv4 and IPv6.
+    /// - `type`: The type the address.
     ///
     /// Calls the openDAQ C function `daqAddressInfo_getType()`.
     pub fn type_(&self) -> Result<String> {
@@ -1675,9 +1743,10 @@ impl DeviceDomain {
     }
 
     /// Gets the Reference Domain Info.
+    /// If set, gives additional information about the reference domain.
     ///
     /// # Returns
-    /// - `reference_domain_info`: The Reference Domain Info. If set, gives additional information about the reference domain.
+    /// - `reference_domain_info`: The Reference Domain Info.
     ///
     /// Calls the openDAQ C function `daqDeviceDomain_getReferenceDomainInfo()`.
     pub fn reference_domain_info(&self) -> Result<Option<ReferenceDomainInfo>> {
@@ -1737,10 +1806,14 @@ impl DeviceInfoConfig {
         Ok(unsafe { crate::marshal::require_object::<DeviceInfoConfig>(__obj as *mut _, "daqDeviceInfoConfig_createDeviceInfoConfigWithCustomSdkVersion") }?)
     }
 
-    /// Sets the asset ID of the device. Represents a user writable alphanumeric character sequence uniquely identifying a component.
+    /// Sets the asset ID of the device. Represents a user writable alphanumeric character
+    /// sequence uniquely identifying a component.
+    /// The ID is provided by the integrator or user of the device. It contains typically an identifier
+    /// in a branch, use case or user specific naming scheme. This could be for example a reference to
+    /// an electric scheme.
     ///
     /// # Parameters
-    /// - `id`: The asset ID of the device. The ID is provided by the integrator or user of the device. It contains typically an identifier in a branch, use case or user specific naming scheme. This could be for example a reference to an electric scheme.
+    /// - `id`: The asset ID of the device.
     ///
     /// Calls the openDAQ C function `daqDeviceInfoConfig_setAssetId()`.
     pub fn set_asset_id(&self, id: &str) -> Result<()> {
@@ -1776,7 +1849,8 @@ impl DeviceInfoConfig {
         Ok(())
     }
 
-    /// Sets the address of the user manual. It may be a pathname in the file system or a URL (Web address)
+    /// Sets the address of the user manual.
+    /// It may be a pathname in the file system or a URL (Web address)
     ///
     /// # Parameters
     /// - `device_manual`: The manual of the device.
@@ -1802,7 +1876,8 @@ impl DeviceInfoConfig {
         Ok(())
     }
 
-    /// Sets a device type as an object providing type id, name, short description and default device configuration.
+    /// Sets a device type as an object providing type id, name, short description and
+    /// default device configuration.
     ///
     /// # Returns
     /// - `device_type`: The device type object
@@ -1866,7 +1941,9 @@ impl DeviceInfoConfig {
         Ok(())
     }
 
-    /// Sets the unique identifier of the company that manufactured the device. This identifier should be a fully qualified domain name; however, it may be a GUID or similar construct that ensures global uniqueness.
+    /// Sets the unique identifier of the company that manufactured the device.
+    /// This identifier should be a fully qualified domain name;
+    /// however, it may be a GUID or similar construct that ensures global uniqueness.
     ///
     /// # Parameters
     /// - `manufacturer_uri`: The manufacturer uri of the device.
@@ -1918,7 +1995,8 @@ impl DeviceInfoConfig {
         Ok(())
     }
 
-    /// Sets the platform of the device. The platform specifies whether real hardware is used or if the device is simulated.
+    /// Sets the platform of the device. The platform specifies whether real hardware
+    /// is used or if the device is simulated.
     ///
     /// # Parameters
     /// - `platform`: The platform of the device.
@@ -1931,7 +2009,8 @@ impl DeviceInfoConfig {
         Ok(())
     }
 
-    /// Sets the position of the device. The position specifies the position within a given system. For example in which slot or slice the device is in.
+    /// Sets the position of the device. The position specifies the position within a
+    /// given system. For example in which slot or slice the device is in.
     ///
     /// # Parameters
     /// - `position`: The position of the device.
@@ -1956,7 +2035,9 @@ impl DeviceInfoConfig {
         Ok(())
     }
 
-    /// Sets the globally unique resource identifier provided by the manufacturer. The recommended syntax of the ProductInstanceUri is: \<ManufacturerUri\>/\<any string\> where \<any string\> is unique among all instances using the same ManufacturerUri.
+    /// Sets the globally unique resource identifier provided by the manufacturer.
+    /// The recommended syntax of the ProductInstanceUri is: \<ManufacturerUri\>/\<any string\>
+    /// where \<any string\> is unique among all instances using the same ManufacturerUri.
     ///
     /// # Parameters
     /// - `product_instance_uri`: The product instance uri of the device.
@@ -1969,7 +2050,8 @@ impl DeviceInfoConfig {
         Ok(())
     }
 
-    /// Sets the incremental counter indicating the number of times the configuration data has been modified.
+    /// Sets the incremental counter indicating the number of times the configuration
+    /// data has been modified.
     ///
     /// # Parameters
     /// - `revision_counter`: The revision counter of the device.
@@ -2007,7 +2089,8 @@ impl DeviceInfoConfig {
         Ok(())
     }
 
-    /// Sets the system type. The system type can, for example, be LayeredSystem, StandaloneSystem, or RackSystem.
+    /// Sets the system type. The system type can, for example, be LayeredSystem,
+    /// StandaloneSystem, or RackSystem.
     ///
     /// # Parameters
     /// - `type`: The system type of the device.
@@ -2020,7 +2103,8 @@ impl DeviceInfoConfig {
         Ok(())
     }
 
-    /// Sets the system UUID that represents a unique ID of a system. All devices in a system share this UUID.
+    /// Sets the system UUID that represents a unique ID of a system. All devices in a system
+    /// share this UUID.
     ///
     /// # Parameters
     /// - `uuid`: The unique ID of a system.
@@ -2034,9 +2118,11 @@ impl DeviceInfoConfig {
     }
 
     /// Sets the name of the current user of the device.
+    /// If the info object is obtained from a device that is already added (not through discovery),
+    /// the username string value matches that of the device's "userName" property.
     ///
     /// # Returns
-    /// - `user_name`: The location of the device. If the info object is obtained from a device that is already added (not through discovery), the username string value matches that of the device's "userName" property.
+    /// - `user_name`: The location of the device.
     ///
     /// Calls the openDAQ C function `daqDeviceInfoConfig_setUserName()`.
     pub fn set_user_name(&self, user_name: &str) -> Result<()> {
@@ -2067,10 +2153,11 @@ impl DeviceInfoInternal {
     }
 
     /// Adds a network interface to the dictionary of available interfaces.
+    /// The provided name should be unique within the device info as used as the key in the dictionary of available interfaces.
     ///
     /// # Parameters
     /// - `network_interface`: The available interface to add.
-    /// - `name`: The name of available interface to add. The provided name should be unique within the device info as used as the key in the dictionary of available interfaces.
+    /// - `name`: The name of available interface to add.
     ///
     /// Calls the openDAQ C function `daqDeviceInfoInternal_addNetworkInteface()`.
     pub fn add_network_inteface(&self, name: &str, network_interface: &NetworkInterface) -> Result<()> {
@@ -2129,10 +2216,14 @@ impl DeviceInfoInternal {
 }
 
 impl DeviceInfo {
-    /// Gets the asset ID of the device. Represents a user writable alphanumeric character sequence uniquely identifying a component.
+    /// Gets the asset ID of the device. Represents a user writable alphanumeric character
+    /// sequence uniquely identifying a component.
+    /// The ID is provided by the integrator or user of the device. It contains typically an identifier
+    /// in a branch, use case or user specific naming scheme. This could be for example a reference to
+    /// an electric scheme. The ID must be a string representation of an Int32 number.
     ///
     /// # Returns
-    /// - `id`: The asset ID of the device. The ID is provided by the integrator or user of the device. It contains typically an identifier in a branch, use case or user specific naming scheme. This could be for example a reference to an electric scheme. The ID must be a string representation of an Int32 number.
+    /// - `id`: The asset ID of the device.
     ///
     /// Calls the openDAQ C function `daqDeviceInfo_getAssetId()`.
     pub fn asset_id(&self) -> Result<String> {
@@ -2143,9 +2234,11 @@ impl DeviceInfo {
     }
 
     /// Retrieves the configuration connection information of the server to which the client is connected.
+    /// This method returns the configuration connection information of the server to which the client is connected.
+    /// If the connection to the server is not established, the fields of the server capability object are empty.
     ///
     /// # Returns
-    /// - `connection_info`: The server capability with the configuration connection information. This method returns the configuration connection information of the server to which the client is connected. If the connection to the server is not established, the fields of the server capability object are empty.
+    /// - `connection_info`: The server capability with the configuration connection information.
     ///
     /// Calls the openDAQ C function `daqDeviceInfo_getConfigurationConnectionInfo()`.
     pub fn configuration_connection_info(&self) -> Result<Option<ServerCapability>> {
@@ -2181,7 +2274,8 @@ impl DeviceInfo {
         Ok(unsafe { crate::marshal::take_string(__connection_string) })
     }
 
-    /// Gets the list of property names that are not in the default set of Device info properties. Default properties are all info properties that have a corresponding getter method.
+    /// Gets the list of property names that are not in the default set of Device info properties.
+    /// Default properties are all info properties that have a corresponding getter method.
     ///
     /// # Returns
     /// - `custom_info_names`: The list of names of custom properties.
@@ -2207,7 +2301,8 @@ impl DeviceInfo {
         Ok(unsafe { crate::marshal::take_string(__device_class) })
     }
 
-    /// Gets the address of the user manual. It may be a pathname in the file system or a URL (Web address)
+    /// Gets the address of the user manual.
+    /// It may be a pathname in the file system or a URL (Web address)
     ///
     /// # Returns
     /// - `device_manual`: The manual of the device.
@@ -2233,7 +2328,10 @@ impl DeviceInfo {
         Ok(unsafe { crate::marshal::take_string(__device_revision) })
     }
 
-    /// Gets a device type as an object providing type id, name, short description and default device configuration. By using default config object as a starting point, users can easily modify the preset properties to tailor the configuration of the client device accordingly.
+    /// Gets a device type as an object providing type id, name, short description and
+    /// default device configuration.
+    /// By using default config object as a starting point, users can easily modify the preset
+    /// properties to tailor the configuration of the client device accordingly.
     ///
     /// # Returns
     /// - `device_type`: The device type object
@@ -2260,9 +2358,11 @@ impl DeviceInfo {
     }
 
     /// Gets the location of the device.
+    /// If the info object is obtained from a device that is already added (not through discovery),
+    /// the location string value matches that of the device's "location" property.
     ///
     /// # Returns
-    /// - `location`: The location of the device. If the info object is obtained from a device that is already added (not through discovery), the location string value matches that of the device's "location" property.
+    /// - `location`: The location of the device.
     ///
     /// Calls the openDAQ C function `daqDeviceInfo_getLocation()`.
     pub fn location(&self) -> Result<String> {
@@ -2298,7 +2398,9 @@ impl DeviceInfo {
         Ok(unsafe { crate::marshal::take_string(__manufacturer) })
     }
 
-    /// Gets the unique identifier of the company that manufactured the device This identifier should be a fully qualified domain name; however, it may be a GUID or similar construct that ensures global uniqueness.
+    /// Gets the unique identifier of the company that manufactured the device
+    /// This identifier should be a fully qualified domain name;
+    /// however, it may be a GUID or similar construct that ensures global uniqueness.
     ///
     /// # Returns
     /// - `manufacturer_uri`: The manufacturer uri of the device.
@@ -2325,9 +2427,11 @@ impl DeviceInfo {
     }
 
     /// Gets the name of the device
+    /// If the info object is obtained from a device that is already added (not through discovery),
+    /// the name string value matches that of the device's "Name" attribute.
     ///
     /// # Returns
-    /// - `name`: The name of the device. If the info object is obtained from a device that is already added (not through discovery), the name string value matches that of the device's "Name" attribute.
+    /// - `name`: The name of the device.
     ///
     /// Calls the openDAQ C function `daqDeviceInfo_getName()`.
     pub fn name(&self) -> Result<String> {
@@ -2358,9 +2462,11 @@ impl DeviceInfo {
     }
 
     /// Gets the dictionary of network interfaces stored in device info.
+    /// Obtained dictionary contains INetworkInterface objects, representing the available network interfaces
+    /// and allowing to manage their configurations. The dictionary key corresponds to interface identifier (e.g. "eth0").
     ///
     /// # Returns
-    /// - `interfaces`: The dictionary of device network interfaces. Obtained dictionary contains INetworkInterface objects, representing the available network interfaces and allowing to manage their configurations. The dictionary key corresponds to interface identifier (e.g. "eth0").
+    /// - `interfaces`: The dictionary of device network interfaces.
     ///
     /// Calls the openDAQ C function `daqDeviceInfo_getNetworkInterfaces()`.
     pub fn network_interfaces(&self) -> Result<std::collections::HashMap<String, NetworkInterface>> {
@@ -2383,7 +2489,8 @@ impl DeviceInfo {
         Ok(unsafe { crate::marshal::take_string(__mac_address) })
     }
 
-    /// Gets the platform of the device. The platform specifies whether real hardware is used or if the device is simulated.
+    /// Gets the platform of the device. The platform specifies whether real hardware
+    /// is used or if the device is simulated.
     ///
     /// # Returns
     /// - `platform`: The platform of the device.
@@ -2396,10 +2503,12 @@ impl DeviceInfo {
         Ok(unsafe { crate::marshal::take_string(__platform) })
     }
 
-    /// Gets the position of the device. The position specifies the position within a given system. For example in which slot or slice the device is in.
+    /// Gets the position of the device. The position specifies the position within a
+    /// given system. For example in which slot or slice the device is in.
+    /// The Position should be a positive integer in the range supported by the UInt16 data type.
     ///
     /// # Returns
-    /// - `position`: The position of the device. The Position should be a positive integer in the range supported by the UInt16 data type.
+    /// - `position`: The position of the device.
     ///
     /// Calls the openDAQ C function `daqDeviceInfo_getPosition()`.
     pub fn position(&self) -> Result<i64> {
@@ -2422,7 +2531,9 @@ impl DeviceInfo {
         Ok(unsafe { crate::marshal::take_string(__product_code) })
     }
 
-    /// Gets the globally unique resource identifier provided by the manufacturer. The recommended syntax of the ProductInstanceUri is: \<ManufacturerUri\>/\<any string\> where \<any string\> is unique among all instances using the same ManufacturerUri.
+    /// Gets the globally unique resource identifier provided by the manufacturer.
+    /// The recommended syntax of the ProductInstanceUri is: \<ManufacturerUri\>/\<any string\>
+    /// where \<any string\> is unique among all instances using the same ManufacturerUri.
     ///
     /// # Returns
     /// - `product_instance_uri`: The product instance uri of the device.
@@ -2435,7 +2546,8 @@ impl DeviceInfo {
         Ok(unsafe { crate::marshal::take_string(__product_instance_uri) })
     }
 
-    /// Gets the incremental counter indicating the number of times the configuration data has been modified.
+    /// Gets the incremental counter indicating the number of times the configuration
+    /// data has been modified.
     ///
     /// # Returns
     /// - `revision_counter`: The revision counter of the device.
@@ -2448,7 +2560,8 @@ impl DeviceInfo {
         Ok(__revision_counter)
     }
 
-    /// Gets the version of the SDK used to build said device. Can be empty if the device does not use the SDK as its firmware/is implemented at a protocol-level.
+    /// Gets the version of the SDK used to build said device. Can be empty if the device does not use
+    /// the SDK as its firmware/is implemented at a protocol-level.
     ///
     /// # Returns
     /// - `version`: The SDK version.
@@ -2520,7 +2633,8 @@ impl DeviceInfo {
         Ok(unsafe { crate::marshal::take_string(__software_revision) })
     }
 
-    /// Gets the system type. The system type can, for example, be LayeredSystem, StandaloneSystem, or RackSystem.
+    /// Gets the system type. The system type can, for example, be LayeredSystem,
+    /// StandaloneSystem, or RackSystem.
     ///
     /// # Returns
     /// - `type`: The system type of the device.
@@ -2533,7 +2647,8 @@ impl DeviceInfo {
         Ok(unsafe { crate::marshal::take_string(__type_) })
     }
 
-    /// Gets the system UUID that represents a unique ID of a system. All devices in a system share this UUID.
+    /// Gets the system UUID that represents a unique ID of a system. All devices in a system
+    /// share this UUID.
     ///
     /// # Returns
     /// - `uuid`: The unique ID of a system.
@@ -2547,9 +2662,11 @@ impl DeviceInfo {
     }
 
     /// Gets the name of the current user of the device.
+    /// If the info object is obtained from a device that is already added (not through discovery),
+    /// the username string value matches that of the device's "userName" property.
     ///
     /// # Returns
-    /// - `user_name`: The name of the current user of the device. If the info object is obtained from a device that is already added (not through discovery), the username string value matches that of the device's "userName" property.
+    /// - `user_name`: The name of the current user of the device.
     ///
     /// Calls the openDAQ C function `daqDeviceInfo_getUserName()`.
     pub fn user_name(&self) -> Result<String> {
@@ -2769,7 +2886,9 @@ impl Device {
         Ok(unsafe { crate::marshal::take_object::<Device>(__device as *mut _) })
     }
 
-    /// Connects to multiple devices in parallel using the provided connection strings and returns the connected devices. Each connection is established concurrently to improve performance when handling multiple devices. The additions, in turn, are performed sequentially in the order specified by connectionArgs.
+    /// Connects to multiple devices in parallel using the provided connection strings and returns the connected devices.
+    /// Each connection is established concurrently to improve performance when handling multiple devices. The additions, in turn,
+    /// are performed sequentially in the order specified by connectionArgs.
     ///
     /// # Parameters
     /// - `connection_args`: A dictionary where each key is a connection string identifying the target device (e.g., IPv4/IPv6), and each value is a configuration object that customizes the connection. The configuration may specify parameters such as maximum sample rate, communication port, number of channels, or other device-specific settings. A `nullptr` value indicates that the default configuration should be used.
@@ -2789,7 +2908,9 @@ impl Device {
         Ok(unsafe { crate::marshal::take_dict::<String, Device>(__devices as *mut _, "daqDevice_addDevices") }?)
     }
 
-    /// Connects to multiple devices in parallel using the provided connection strings and returns the connected devices. Each connection is established concurrently to improve performance when handling multiple devices. The additions, in turn, are performed sequentially in the order specified by connectionArgs.
+    /// Connects to multiple devices in parallel using the provided connection strings and returns the connected devices.
+    /// Each connection is established concurrently to improve performance when handling multiple devices. The additions, in turn,
+    /// are performed sequentially in the order specified by connectionArgs.
     ///
     /// # Parameters
     /// - `connection_args`: A dictionary where each key is a connection string identifying the target device (e.g., IPv4/IPv6), and each value is a configuration object that customizes the connection. The configuration may specify parameters such as maximum sample rate, communication port, number of channels, or other device-specific settings. A `nullptr` value indicates that the default configuration should be used.
@@ -2865,7 +2986,8 @@ impl Device {
         Ok(unsafe { crate::marshal::take_object::<Server>(__server as *mut _) })
     }
 
-    /// Connects to a streaming at the given connection string, adds it as a streaming source of device and returns created streaming object.
+    /// Connects to a streaming at the given connection string, adds it as a streaming source of device
+    /// and returns created streaming object.
     ///
     /// # Parameters
     /// - `connection_string`: The connection string containing the address of the streaming. In example an IPv4/IPv6 address. The connection string can be found in the Server Capability objects returned by `getInfo().getServerCapabilities()`.
@@ -2883,7 +3005,8 @@ impl Device {
         Ok(unsafe { crate::marshal::take_object::<Streaming>(__streaming as *mut _) })
     }
 
-    /// Connects to a streaming at the given connection string, adds it as a streaming source of device and returns created streaming object.
+    /// Connects to a streaming at the given connection string, adds it as a streaming source of device
+    /// and returns created streaming object.
     ///
     /// # Parameters
     /// - `connection_string`: The connection string containing the address of the streaming. In example an IPv4/IPv6 address. The connection string can be found in the Server Capability objects returned by `getInfo().getServerCapabilities()`.
@@ -2918,10 +3041,18 @@ impl Device {
         Ok(unsafe { crate::marshal::require_object::<Device>(__obj as *mut _, "daqDevice_createClient") }?)
     }
 
-    /// Creates config object that can be used when adding a device. Contains Device and Streaming default configuration for all available Device/Streaming types. Also contains general add-device configuration settings.
+    /// Creates config object that can be used when adding a device. Contains Device and Streaming default configuration
+    /// for all available Device/Streaming types. Also contains general add-device configuration settings.
+    /// The default config object is organized to always have 3 object-type properties:
+    /// - "General" Contains general properties such as "AutomaticallyConnectStreaming"
+    /// - "Device": Contains a child object-type property for each available device type, with the key of each property
+    /// being the ID of the device type. These can be configured to customize the `addDevice` call when using
+    /// connecting to the selected device type (eg. via the native or OPC UA protocols).
+    /// - "Streaming": Same as device, but used to configure each individual streaming connection established
+    /// when calling `addDevice`.
     ///
     /// # Returns
-    /// - `default_config`: The configuration object containing default settings for adding a device. The default config object is organized to always have 3 object-type properties: - "General" Contains general properties such as "AutomaticallyConnectStreaming" - "Device": Contains a child object-type property for each available device type, with the key of each property being the ID of the device type. These can be configured to customize the `addDevice` call when using connecting to the selected device type (eg. via the native or OPC UA protocols). - "Streaming": Same as device, but used to configure each individual streaming connection established when calling `addDevice`.
+    /// - `default_config`: The configuration object containing default settings for adding a device.
     ///
     /// Calls the openDAQ C function `daqDevice_createDefaultAddDeviceConfig()`.
     pub fn create_default_add_device_config(&self) -> Result<Option<PropertyObject>> {
@@ -2945,9 +3076,12 @@ impl Device {
     }
 
     /// Gets a list of available devices, containing their Device Info.
+    /// The getAvailableDevices most often runs a discovery client, querying for available devices that
+    /// a device module can connect to. The replies are formed into Device Info objects and inserted to the
+    /// list of available devices.
     ///
     /// # Returns
-    /// - `available_devices`: The list of available devices. The getAvailableDevices most often runs a discovery client, querying for available devices that a device module can connect to. The replies are formed into Device Info objects and inserted to the list of available devices.
+    /// - `available_devices`: The list of available devices.
     ///
     /// Calls the openDAQ C function `daqDevice_getAvailableDevices()`.
     pub fn available_devices(&self) -> Result<Vec<DeviceInfo>> {
@@ -2984,12 +3118,14 @@ impl Device {
     }
 
     /// Gets a flat list of the device's physical channels.
+    /// If searchFilter is not provided, the returned list contains only visible channels and does not include those of
+    /// child devices.
     ///
     /// # Parameters
     /// - `search_filter`: Provides an optional filter that filters out unwanted components and allows for recursion.
     ///
     /// # Returns
-    /// - `channels`: The flat list of channels. If searchFilter is not provided, the returned list contains only visible channels and does not include those of child devices.
+    /// - `channels`: The flat list of channels.
     ///
     /// Calls the openDAQ C function `daqDevice_getChannels()`.
     pub fn channels(&self) -> Result<Vec<Channel>> {
@@ -3000,12 +3136,14 @@ impl Device {
     }
 
     /// Gets a flat list of the device's physical channels.
+    /// If searchFilter is not provided, the returned list contains only visible channels and does not include those of
+    /// child devices.
     ///
     /// # Parameters
     /// - `search_filter`: Provides an optional filter that filters out unwanted components and allows for recursion.
     ///
     /// # Returns
-    /// - `channels`: The flat list of channels. If searchFilter is not provided, the returned list contains only visible channels and does not include those of child devices.
+    /// - `channels`: The flat list of channels.
     ///
     /// Calls the openDAQ C function `daqDevice_getChannels()`.
     pub fn channels_with(&self, search_filter: Option<&SearchFilter>) -> Result<Vec<Channel>> {
@@ -3074,12 +3212,14 @@ impl Device {
     }
 
     /// Gets a list of child devices that the device is connected to.
+    /// If searchFilter is not provided, the returned list contains only visible devices and does not include those of
+    /// child devices.
     ///
     /// # Parameters
     /// - `search_filter`: Provides an optional filter that filters out unwanted components and allows for recursion.
     ///
     /// # Returns
-    /// - `devices`: The list of devices. If searchFilter is not provided, the returned list contains only visible devices and does not include those of child devices.
+    /// - `devices`: The list of devices.
     ///
     /// Calls the openDAQ C function `daqDevice_getDevices()`.
     pub fn devices(&self) -> Result<Vec<Device>> {
@@ -3090,12 +3230,14 @@ impl Device {
     }
 
     /// Gets a list of child devices that the device is connected to.
+    /// If searchFilter is not provided, the returned list contains only visible devices and does not include those of
+    /// child devices.
     ///
     /// # Parameters
     /// - `search_filter`: Provides an optional filter that filters out unwanted components and allows for recursion.
     ///
     /// # Returns
-    /// - `devices`: The list of devices. If searchFilter is not provided, the returned list contains only visible devices and does not include those of child devices.
+    /// - `devices`: The list of devices.
     ///
     /// Calls the openDAQ C function `daqDevice_getDevices()`.
     pub fn devices_with(&self, search_filter: Option<&SearchFilter>) -> Result<Vec<Device>> {
@@ -3105,7 +3247,8 @@ impl Device {
         Ok(unsafe { crate::marshal::take_list::<Device>(__devices as *mut _, "daqDevice_getDevices") }?)
     }
 
-    /// Gets the device's domain data. It allows for querying the device for its domain (time) values.
+    /// Gets the device's domain data. It allows for querying the device for its
+    /// domain (time) values.
     ///
     /// # Returns
     /// - `domain`: The device domain.
@@ -3119,12 +3262,14 @@ impl Device {
     }
 
     /// Gets the list of added function blocks.
+    /// If searchFilter is not provided, the returned list contains only visible function blocks and does not include those of
+    /// child function blocks, devices, or channels.
     ///
     /// # Parameters
     /// - `search_filter`: Provides an optional filter that filters out unwanted components and allows for recursion.
     ///
     /// # Returns
-    /// - `function_blocks`: The list of added function blocks. If searchFilter is not provided, the returned list contains only visible function blocks and does not include those of child function blocks, devices, or channels.
+    /// - `function_blocks`: The list of added function blocks.
     ///
     /// Calls the openDAQ C function `daqDevice_getFunctionBlocks()`.
     pub fn function_blocks(&self) -> Result<Vec<FunctionBlock>> {
@@ -3135,12 +3280,14 @@ impl Device {
     }
 
     /// Gets the list of added function blocks.
+    /// If searchFilter is not provided, the returned list contains only visible function blocks and does not include those of
+    /// child function blocks, devices, or channels.
     ///
     /// # Parameters
     /// - `search_filter`: Provides an optional filter that filters out unwanted components and allows for recursion.
     ///
     /// # Returns
-    /// - `function_blocks`: The list of added function blocks. If searchFilter is not provided, the returned list contains only visible function blocks and does not include those of child function blocks, devices, or channels.
+    /// - `function_blocks`: The list of added function blocks.
     ///
     /// Calls the openDAQ C function `daqDevice_getFunctionBlocks()`.
     pub fn function_blocks_with(&self, search_filter: Option<&SearchFilter>) -> Result<Vec<FunctionBlock>> {
@@ -3150,7 +3297,8 @@ impl Device {
         Ok(unsafe { crate::marshal::take_list::<FunctionBlock>(__function_blocks as *mut _, "daqDevice_getFunctionBlocks") }?)
     }
 
-    /// Gets the device info. It contains data about the device such as the device's serial number, location, and connection string.
+    /// Gets the device info. It contains data about the device such as the device's
+    /// serial number, location, and connection string.
     ///
     /// # Returns
     /// - `info`: The device info.
@@ -3164,9 +3312,10 @@ impl Device {
     }
 
     /// Gets a folder containing channels.
+    /// The InputsOutputs folder can contain other folders that themselves contain channels.
     ///
     /// # Returns
-    /// - `inputs_outputs_folder`: The folder that contains channels. The InputsOutputs folder can contain other folders that themselves contain channels.
+    /// - `inputs_outputs_folder`: The folder that contains channels.
     ///
     /// Calls the openDAQ C function `daqDevice_getInputsOutputsFolder()`.
     pub fn inputs_outputs_folder(&self) -> Result<Option<Folder>> {
@@ -3177,13 +3326,16 @@ impl Device {
     }
 
     /// Retrieves a chunk of the log file with the provided ID.
+    ///
     /// This function extracts a specified portion (or the entire content) of the log file, starting at the given offset.
     /// If the size and offset are not specified, it will attempt to return the entire log file by default.
+    ///
+    /// If size is set to -1, and offset is 0, the entire log file will be returned.
     ///
     /// # Parameters
     /// - `id`: Rhe ID of the log file to retrieve.
     /// - `size`: The size of the log chunk to retrieve in bytes. Defaults to -1, which means it will return all remaining bytes from the offset.
-    /// - `offset`: The offset, in bytes, from where the log chunk should be read. Defaults to 0 (start of the file). If size is set to -1, and offset is 0, the entire log file will be returned.
+    /// - `offset`: The offset, in bytes, from where the log chunk should be read. Defaults to 0 (start of the file).
     ///
     /// # Returns
     /// - `log`: A string which stores requested log chunk.
@@ -3198,13 +3350,16 @@ impl Device {
     }
 
     /// Retrieves a chunk of the log file with the provided ID.
+    ///
     /// This function extracts a specified portion (or the entire content) of the log file, starting at the given offset.
     /// If the size and offset are not specified, it will attempt to return the entire log file by default.
+    ///
+    /// If size is set to -1, and offset is 0, the entire log file will be returned.
     ///
     /// # Parameters
     /// - `id`: Rhe ID of the log file to retrieve.
     /// - `size`: The size of the log chunk to retrieve in bytes. Defaults to -1, which means it will return all remaining bytes from the offset.
-    /// - `offset`: The offset, in bytes, from where the log chunk should be read. Defaults to 0 (start of the file). If size is set to -1, and offset is 0, the entire log file will be returned.
+    /// - `offset`: The offset, in bytes, from where the log chunk should be read. Defaults to 0 (start of the file).
     ///
     /// # Returns
     /// - `log`: A string which stores requested log chunk.
@@ -3245,12 +3400,16 @@ impl Device {
     }
 
     /// Gets a list of the device's signals.
+    /// If searchFilter is not provided, the returned list contains only visible signals and does not include those of
+    /// child function blocks, devices, or channels.
+    ///
+    /// Device signals are most often domain signals shared by other signals that belong to channels and/or function blocks.
     ///
     /// # Parameters
     /// - `search_filter`: Provides an optional filter that filters out unwanted components and allows for recursion.
     ///
     /// # Returns
-    /// - `signals`: The flat list of signals. If searchFilter is not provided, the returned list contains only visible signals and does not include those of child function blocks, devices, or channels. Device signals are most often domain signals shared by other signals that belong to channels and/or function blocks.
+    /// - `signals`: The flat list of signals.
     ///
     /// Calls the openDAQ C function `daqDevice_getSignals()`.
     pub fn signals(&self) -> Result<Vec<Signal>> {
@@ -3261,12 +3420,16 @@ impl Device {
     }
 
     /// Gets a list of the device's signals.
+    /// If searchFilter is not provided, the returned list contains only visible signals and does not include those of
+    /// child function blocks, devices, or channels.
+    ///
+    /// Device signals are most often domain signals shared by other signals that belong to channels and/or function blocks.
     ///
     /// # Parameters
     /// - `search_filter`: Provides an optional filter that filters out unwanted components and allows for recursion.
     ///
     /// # Returns
-    /// - `signals`: The flat list of signals. If searchFilter is not provided, the returned list contains only visible signals and does not include those of child function blocks, devices, or channels. Device signals are most often domain signals shared by other signals that belong to channels and/or function blocks.
+    /// - `signals`: The flat list of signals.
     ///
     /// Calls the openDAQ C function `daqDevice_getSignals()`.
     pub fn signals_with(&self, search_filter: Option<&SearchFilter>) -> Result<Vec<Signal>> {
@@ -3277,12 +3440,14 @@ impl Device {
     }
 
     /// Gets a list of the signals that belong to the device.
+    /// The list includes visible signals that belong to visible channels, function blocks, or sub devices
+    /// of the device.
     ///
     /// # Parameters
     /// - `search_filter`: Provides an optional filter that filters out unwanted components and allows for recursion.
     ///
     /// # Returns
-    /// - `signals`: The flat list of signals. The list includes visible signals that belong to visible channels, function blocks, or sub devices of the device.
+    /// - `signals`: The flat list of signals.
     ///
     /// Calls the openDAQ C function `daqDevice_getSignalsRecursive()`.
     pub fn signals_recursive(&self) -> Result<Vec<Signal>> {
@@ -3293,12 +3458,14 @@ impl Device {
     }
 
     /// Gets a list of the signals that belong to the device.
+    /// The list includes visible signals that belong to visible channels, function blocks, or sub devices
+    /// of the device.
     ///
     /// # Parameters
     /// - `search_filter`: Provides an optional filter that filters out unwanted components and allows for recursion.
     ///
     /// # Returns
-    /// - `signals`: The flat list of signals. The list includes visible signals that belong to visible channels, function blocks, or sub devices of the device.
+    /// - `signals`: The flat list of signals.
     ///
     /// Calls the openDAQ C function `daqDevice_getSignalsRecursive()`.
     pub fn signals_recursive_with(&self, search_filter: Option<&SearchFilter>) -> Result<Vec<Signal>> {
@@ -3322,9 +3489,10 @@ impl Device {
     }
 
     /// Gets the number of ticks passed since the device's absolute origin.
+    /// To scale the ticks into a domain unit, the Device's Domain should be used.
     ///
     /// # Returns
-    /// - `ticks`: The number of ticks. To scale the ticks into a domain unit, the Device's Domain should be used.
+    /// - `ticks`: The number of ticks.
     ///
     /// Calls the openDAQ C function `daqDevice_getTicksSinceOrigin()`.
     pub fn ticks_since_origin(&self) -> Result<u64> {
@@ -3373,7 +3541,9 @@ impl Device {
         Ok(())
     }
 
-    /// Lock a device with a session user. Once locked, no properties of the device can be changed via the protocol layer. Only the same user who locked the device can unlock it. If no user was specified when the device was locked, any user will be able to unlock it.
+    /// Lock a device with a session user. Once locked, no properties of the device can be changed via the protocol layer.
+    /// Only the same user who locked the device can unlock it. If no user was specified when the device was locked, any user
+    /// will be able to unlock it.
     ///
     /// Calls the openDAQ C function `daqDevice_lock()`.
     pub fn lock(&self) -> Result<()> {
@@ -3455,7 +3625,8 @@ impl Device {
         Ok(())
     }
 
-    /// Unlock a device with a session user. A device can only be unlocked by the same user who locked it. If no user was specified when the device was locked, any user will be able to unlock it.
+    /// Unlock a device with a session user. A device can only be unlocked by the same user who locked it.
+    /// If no user was specified when the device was locked, any user will be able to unlock it.
     ///
     /// Calls the openDAQ C function `daqDevice_unlock()`.
     pub fn unlock(&self) -> Result<()> {
@@ -3530,12 +3701,14 @@ impl FunctionBlock {
     }
 
     /// Gets a list of sub-function blocks.
+    /// If searchFilter is not provided, the returned list contains only visible function blocks and does not include those of
+    /// child function blocks.
     ///
     /// # Parameters
     /// - `search_filter`: Provides optional parameters such as "recursive" and "visibleOnly" to modify the search pattern.
     ///
     /// # Returns
-    /// - `function_blocks`: The list of sub-function blocks. If searchFilter is not provided, the returned list contains only visible function blocks and does not include those of child function blocks.
+    /// - `function_blocks`: The list of sub-function blocks.
     ///
     /// Calls the openDAQ C function `daqFunctionBlock_getFunctionBlocks()`.
     pub fn function_blocks(&self) -> Result<Vec<FunctionBlock>> {
@@ -3546,12 +3719,14 @@ impl FunctionBlock {
     }
 
     /// Gets a list of sub-function blocks.
+    /// If searchFilter is not provided, the returned list contains only visible function blocks and does not include those of
+    /// child function blocks.
     ///
     /// # Parameters
     /// - `search_filter`: Provides optional parameters such as "recursive" and "visibleOnly" to modify the search pattern.
     ///
     /// # Returns
-    /// - `function_blocks`: The list of sub-function blocks. If searchFilter is not provided, the returned list contains only visible function blocks and does not include those of child function blocks.
+    /// - `function_blocks`: The list of sub-function blocks.
     ///
     /// Calls the openDAQ C function `daqFunctionBlock_getFunctionBlocks()`.
     pub fn function_blocks_with(&self, search_filter: Option<&SearchFilter>) -> Result<Vec<FunctionBlock>> {
@@ -3562,12 +3737,14 @@ impl FunctionBlock {
     }
 
     /// Gets a list of the function block's input ports.
+    /// If searchFilter is not provided, the returned list contains only visible input ports and does not include those of
+    /// child function blocks.
     ///
     /// # Parameters
     /// - `search_filter`: Provides an optional filter that filters out unwanted components and allows for recursion.
     ///
     /// # Returns
-    /// - `ports`: The list of input ports. If searchFilter is not provided, the returned list contains only visible input ports and does not include those of child function blocks.
+    /// - `ports`: The list of input ports.
     ///
     /// Calls the openDAQ C function `daqFunctionBlock_getInputPorts()`.
     pub fn input_ports(&self) -> Result<Vec<InputPort>> {
@@ -3578,12 +3755,14 @@ impl FunctionBlock {
     }
 
     /// Gets a list of the function block's input ports.
+    /// If searchFilter is not provided, the returned list contains only visible input ports and does not include those of
+    /// child function blocks.
     ///
     /// # Parameters
     /// - `search_filter`: Provides an optional filter that filters out unwanted components and allows for recursion.
     ///
     /// # Returns
-    /// - `ports`: The list of input ports. If searchFilter is not provided, the returned list contains only visible input ports and does not include those of child function blocks.
+    /// - `ports`: The list of input ports.
     ///
     /// Calls the openDAQ C function `daqFunctionBlock_getInputPorts()`.
     pub fn input_ports_with(&self, search_filter: Option<&SearchFilter>) -> Result<Vec<InputPort>> {
@@ -3594,12 +3773,14 @@ impl FunctionBlock {
     }
 
     /// Gets the list of the function block's output signals.
+    /// If searchFilter is not provided, the returned list contains only visible signals and does not include those of
+    /// child function blocks.
     ///
     /// # Parameters
     /// - `search_filter`: Provides an optional filter that filters out unwanted components and allows for recursion.
     ///
     /// # Returns
-    /// - `signals`: The list of output signals. If searchFilter is not provided, the returned list contains only visible signals and does not include those of child function blocks.
+    /// - `signals`: The list of output signals.
     ///
     /// Calls the openDAQ C function `daqFunctionBlock_getSignals()`.
     pub fn signals(&self) -> Result<Vec<Signal>> {
@@ -3610,12 +3791,14 @@ impl FunctionBlock {
     }
 
     /// Gets the list of the function block's output signals.
+    /// If searchFilter is not provided, the returned list contains only visible signals and does not include those of
+    /// child function blocks.
     ///
     /// # Parameters
     /// - `search_filter`: Provides an optional filter that filters out unwanted components and allows for recursion.
     ///
     /// # Returns
-    /// - `signals`: The list of output signals. If searchFilter is not provided, the returned list contains only visible signals and does not include those of child function blocks.
+    /// - `signals`: The list of output signals.
     ///
     /// Calls the openDAQ C function `daqFunctionBlock_getSignals()`.
     pub fn signals_with(&self, search_filter: Option<&SearchFilter>) -> Result<Vec<Signal>> {
@@ -3658,9 +3841,11 @@ impl FunctionBlock {
     }
 
     /// Gets the function block's status signal.
+    /// The status signal sends out a status event packet every time it is connected to an input port.
+    /// Additionally, a status event packet is sent whenever the status of the function block changes.
     ///
     /// # Returns
-    /// - `status_signal`: The status signal. The status signal sends out a status event packet every time it is connected to an input port. Additionally, a status event packet is sent whenever the status of the function block changes.
+    /// - `status_signal`: The status signal.
     ///
     /// Calls the openDAQ C function `daqFunctionBlock_getStatusSignal()`.
     pub fn status_signal(&self) -> Result<Option<Signal>> {
@@ -4000,9 +4185,10 @@ impl LogFileInfo {
 
 impl NetworkInterface {
     /// Creates a property object containing default configuration values for a network interface.
+    /// The created object can be modified or directly submitted using the `submitConfiguration` method.
     ///
     /// # Returns
-    /// - `default_config`: The configuration object containing default settings for configuring device's network interface. The created object can be modified or directly submitted using the `submitConfiguration` method.
+    /// - `default_config`: The configuration object containing default settings for configuring device's network interface.
     ///
     /// Calls the openDAQ C function `daqNetworkInterface_createDefaultConfiguration()`.
     pub fn create_default_configuration(&self) -> Result<Option<PropertyObject>> {
@@ -4041,12 +4227,14 @@ impl NetworkInterface {
     }
 
     /// Submits a new configuration for the network interface.
+    /// The provided configuration must adhere to the required properties, including "dhcp4", "address4", "gateway4", and their IPv6 equivalents,
+    /// as described in the class-level documentation.
     ///
     /// # Parameters
     /// - `config`: The new configuration to apply.
     ///
     /// # Errors
-    /// - `OPENDAQ_SUCCESS`: if the new configuration is applied successfully; otherwise, returns an informative error code. The provided configuration must adhere to the required properties, including "dhcp4", "address4", "gateway4", and their IPv6 equivalents, as described in the class-level documentation.
+    /// - `OPENDAQ_SUCCESS`: if the new configuration is applied successfully; otherwise, returns an informative error code.
     ///
     /// Calls the openDAQ C function `daqNetworkInterface_submitConfiguration()`.
     pub fn submit_configuration(&self, config: &PropertyObject) -> Result<()> {
@@ -4072,9 +4260,15 @@ impl ReferenceDomainInfo {
     }
 
     /// Gets the Reference Domain ID.
+    /// If set, gives the common identifier of one domain group.
+    /// Signals with the same Reference Domain ID share a common synchronization source
+    /// (all the signals in a group either come from the same device
+    /// or are synchronized using a protocol, such as PTP, NTP, IRIG, etc.).
+    /// Those signals can always be read together, implying that a Multi Reader
+    /// can be used to read the signals if their sampling rates are compatible.
     ///
     /// # Returns
-    /// - `reference_domain_id`: The Reference Domain ID. If set, gives the common identifier of one domain group. Signals with the same Reference Domain ID share a common synchronization source (all the signals in a group either come from the same device or are synchronized using a protocol, such as PTP, NTP, IRIG, etc.). Those signals can always be read together, implying that a Multi Reader can be used to read the signals if their sampling rates are compatible.
+    /// - `reference_domain_id`: The Reference Domain ID.
     ///
     /// Calls the openDAQ C function `daqReferenceDomainInfo_getReferenceDomainId()`.
     pub fn reference_domain_id(&self) -> Result<String> {
@@ -4085,9 +4279,17 @@ impl ReferenceDomainInfo {
     }
 
     /// Gets the Reference Domain Offset.
+    /// If set, denotes the offset in ticks that must be added to the domain values of the signal
+    /// for them to be equal to that of the sync source. The sync source will always have an offset of 0.
+    /// This offset is changed only if the sync source changes and should be kept at 0 otherwise,
+    /// allowing clients to differentiate between data loss and resync events.
+    /// Any device can choose to always keep the offset at 0, representing changes in the offset in
+    /// the domain packet values instead. This implementation prevents clients from differentiating
+    /// between errors (data loss) and resync events. Additionally, if the offset is not configured,
+    /// clients have no way of detecting a resync event in the case of asynchronous signals.
     ///
     /// # Returns
-    /// - `reference_domain_offset`: The Reference Domain Offset. If set, denotes the offset in ticks that must be added to the domain values of the signal for them to be equal to that of the sync source. The sync source will always have an offset of 0. This offset is changed only if the sync source changes and should be kept at 0 otherwise, allowing clients to differentiate between data loss and resync events. Any device can choose to always keep the offset at 0, representing changes in the offset in the domain packet values instead. This implementation prevents clients from differentiating between errors (data loss) and resync events. Additionally, if the offset is not configured, clients have no way of detecting a resync event in the case of asynchronous signals.
+    /// - `reference_domain_offset`: The Reference Domain Offset.
     ///
     /// Calls the openDAQ C function `daqReferenceDomainInfo_getReferenceDomainOffset()`.
     pub fn reference_domain_offset(&self) -> Result<Option<i64>> {
@@ -4098,9 +4300,15 @@ impl ReferenceDomainInfo {
     }
 
     /// Gets the value that indicates the Reference Time Source.
+    /// If not set to Unknown, the domain quantity is “time”, and the timestamps are absolute according
+    /// to the chosen time standard. The possible values are Gps, Tai, and Utc.
+    /// This field is used to determine if two signals with different Domain IDs can be read
+    /// together. Signals that have configured a Reference Time Source are trusted to have absolute
+    /// time stamps that correlate to the chosen time standard (eg. two separate PTP networks,
+    /// both driven through GPS can be read together, as their absolute time is the same).
     ///
     /// # Returns
-    /// - `reference_time_protocol`: The value that indicates the Reference Time Source. If not set to Unknown, the domain quantity is “time”, and the timestamps are absolute according to the chosen time standard. The possible values are Gps, Tai, and Utc. This field is used to determine if two signals with different Domain IDs can be read together. Signals that have configured a Reference Time Source are trusted to have absolute time stamps that correlate to the chosen time standard (eg. two separate PTP networks, both driven through GPS can be read together, as their absolute time is the same).
+    /// - `reference_time_protocol`: The value that indicates the Reference Time Source.
     ///
     /// Calls the openDAQ C function `daqReferenceDomainInfo_getReferenceTimeProtocol()`.
     pub fn reference_time_protocol(&self) -> Result<TimeProtocol> {
@@ -4111,9 +4319,10 @@ impl ReferenceDomainInfo {
     }
 
     /// Gets the value that indicates if offset is used.
+    /// If False, a device will contain time jumps due to resync in the domain signal data.
     ///
     /// # Returns
-    /// - `uses_offset`: The value that indicates if offset is used. If False, a device will contain time jumps due to resync in the domain signal data.
+    /// - `uses_offset`: The value that indicates if offset is used.
     ///
     /// Calls the openDAQ C function `daqReferenceDomainInfo_getUsesOffset()`.
     pub fn uses_offset(&self) -> Result<UsesOffset> {
@@ -4288,9 +4497,11 @@ impl ServerCapabilityConfig {
 
 impl ServerCapability {
     /// Gets the list of address information objects.
+    /// Address information duplicates the connection string and address as available on the Server Capability object.
+    /// Additionally, it provides information on what type of address it is (e.g., IPv4, IPv6), as well as whether the address is reachable.
     ///
     /// # Returns
-    /// - `address_info`: The list of address information objects. Address information duplicates the connection string and address as available on the Server Capability object. Additionally, it provides information on what type of address it is (e.g., IPv4, IPv6), as well as whether the address is reachable.
+    /// - `address_info`: The list of address information objects.
     ///
     /// Calls the openDAQ C function `daqServerCapability_getAddressInfo()`.
     pub fn address_info(&self) -> Result<Vec<AddressInfo>> {
@@ -4478,9 +4689,10 @@ impl Server {
     }
 
     /// Gets a list of the server's signals.
+    /// Server signals are most often the mirrored representations of signals that belong to the client connected to the instance via this server.
     ///
     /// # Returns
-    /// - `signals`: The flat list of signals. Server signals are most often the mirrored representations of signals that belong to the client connected to the instance via this server.
+    /// - `signals`: The flat list of signals.
     ///
     /// Calls the openDAQ C function `daqServer_getSignals()`.
     pub fn signals(&self) -> Result<Vec<Signal>> {
@@ -4491,9 +4703,10 @@ impl Server {
     }
 
     /// Gets a list of the server's signals.
+    /// Server signals are most often the mirrored representations of signals that belong to the client connected to the instance via this server.
     ///
     /// # Returns
-    /// - `signals`: The flat list of signals. Server signals are most often the mirrored representations of signals that belong to the client connected to the instance via this server.
+    /// - `signals`: The flat list of signals.
     ///
     /// Calls the openDAQ C function `daqServer_getSignals()`.
     pub fn signals_with(&self, search_filter: Option<&SearchFilter>) -> Result<Vec<Signal>> {
@@ -4504,9 +4717,12 @@ impl Server {
     }
 
     /// Gets a streaming source associated with server.
+    /// The streaming object is assigned on servers that support the generalized client-to-device streaming mechanism.
+    /// The object is expected to be associated with mirrored server-side copies of client signals and is responsible for receiving
+    /// their data sent from the client to the device.
     ///
     /// # Returns
-    /// - `streaming`: The streaming object that represents the server’s client-to-device streaming source. The streaming object is assigned on servers that support the generalized client-to-device streaming mechanism. The object is expected to be associated with mirrored server-side copies of client signals and is responsible for receiving their data sent from the client to the device.
+    /// - `streaming`: The streaming object that represents the server’s client-to-device streaming source.
     ///
     /// Calls the openDAQ C function `daqServer_getStreaming()`.
     pub fn streaming(&self) -> Result<Option<Streaming>> {
@@ -4529,13 +4745,15 @@ impl Server {
 
 impl Streaming {
     /// Adds input ports to the Streaming.
+    /// After an input port is added to the Streaming, the Streaming automatically appears in the list of
+    /// available streaming sources of an input port.
     ///
     /// # Parameters
     /// - `input_ports`: The list of input ports to be added.
     ///
     /// # Errors
     /// - `OPENDAQ_ERR_DUPLICATEITEM`: if an input port on the list is already added to the Streaming.
-    /// - `OPENDAQ_ERR_NOINTERFACE`: if an input port on the list is not a mirrored signal. After an input port is added to the Streaming, the Streaming automatically appears in the list of available streaming sources of an input port.
+    /// - `OPENDAQ_ERR_NOINTERFACE`: if an input port on the list is not a mirrored signal.
     ///
     /// Calls the openDAQ C function `daqStreaming_addInputPorts()`.
     pub fn add_input_ports(&self, input_ports: &[MirroredInputPortConfig]) -> Result<()> {
@@ -4546,13 +4764,16 @@ impl Streaming {
     }
 
     /// Adds signals to the Streaming.
+    /// After a signal is added to the Streaming, the Streaming automatically appears in the list of
+    /// available streaming sources of a signal. Some signals, however, may be silently ignored
+    /// without triggering an error - for example, private signals are excluded by default.
     ///
     /// # Parameters
     /// - `signals`: The list of signals to be added.
     ///
     /// # Errors
     /// - `OPENDAQ_ERR_DUPLICATEITEM`: if a signal on the list is already added to the Streaming.
-    /// - `OPENDAQ_ERR_NOINTERFACE`: if a signal on the list is not a mirrored signal. After a signal is added to the Streaming, the Streaming automatically appears in the list of available streaming sources of a signal. Some signals, however, may be silently ignored without triggering an error - for example, private signals are excluded by default.
+    /// - `OPENDAQ_ERR_NOINTERFACE`: if a signal on the list is not a mirrored signal.
     ///
     /// Calls the openDAQ C function `daqStreaming_addSignals()`.
     pub fn add_signals(&self, signals: &[Signal]) -> Result<()> {
@@ -4601,7 +4822,8 @@ impl Streaming {
         Ok(unsafe { crate::marshal::take_object::<Enumeration>(__connection_status as *mut _) })
     }
 
-    /// Gets the string representation of a connection address used to connect to the streaming service of the device.
+    /// Gets the string representation of a connection address used to connect to the streaming
+    /// service of the device.
     ///
     /// # Returns
     /// - `connection_string`: The string used to connect to the streaming service.
@@ -4614,7 +4836,8 @@ impl Streaming {
         Ok(unsafe { crate::marshal::take_string(__connection_string) })
     }
 
-    /// Gets the global ID of the device (as it appears on the remote instance) to which this streaming object establishes a connection.
+    /// Gets the global ID of the device (as it appears on the remote instance)
+    /// to which this streaming object establishes a connection.
     ///
     /// # Returns
     /// - `device_remote_id`: The string representing the device's remote ID.
@@ -4627,7 +4850,8 @@ impl Streaming {
         Ok(unsafe { crate::marshal::take_string(__device_remote_id) })
     }
 
-    /// Gets the identifier of the data transfer protocol (e.g., "OpenDAQNativeStreaming", "OpenDAQLTStreaming") used by this streaming object.
+    /// Gets the identifier of the data transfer protocol (e.g., "OpenDAQNativeStreaming", "OpenDAQLTStreaming")
+    /// used by this streaming object.
     ///
     /// # Returns
     /// - `protocol_id`: The string representing the protocol ID.
@@ -4659,12 +4883,14 @@ impl Streaming {
     }
 
     /// Removes input ports from the Streaming.
+    /// After an input port is removed from the Streaming, the Streaming is automatically excluded in the list of
+    /// available streaming sources of an input port.
     ///
     /// # Parameters
     /// - `input_ports`: The list of input ports to be removed.
     ///
     /// # Errors
-    /// - `OPENDAQ_ERR_NOTFOUND`: if an input port on the list was not added to the Streaming. After an input port is removed from the Streaming, the Streaming is automatically excluded in the list of available streaming sources of an input port.
+    /// - `OPENDAQ_ERR_NOTFOUND`: if an input port on the list was not added to the Streaming.
     ///
     /// Calls the openDAQ C function `daqStreaming_removeInputPorts()`.
     pub fn remove_input_ports(&self, input_ports: &[MirroredInputPortConfig]) -> Result<()> {
@@ -4675,12 +4901,14 @@ impl Streaming {
     }
 
     /// Removes signals from the Streaming.
+    /// After a signal is removed from the Streaming, the Streaming is automatically excluded in the list of
+    /// available streaming sources of a signal.
     ///
     /// # Parameters
     /// - `signals`: The list of signals to be removed.
     ///
     /// # Errors
-    /// - `OPENDAQ_ERR_NOTFOUND`: if a signal on the list was not added to the Streaming. After a signal is removed from the Streaming, the Streaming is automatically excluded in the list of available streaming sources of a signal.
+    /// - `OPENDAQ_ERR_NOTFOUND`: if a signal on the list was not added to the Streaming.
     ///
     /// Calls the openDAQ C function `daqStreaming_removeSignals()`.
     pub fn remove_signals(&self, signals: &[Signal]) -> Result<()> {
@@ -4800,7 +5028,8 @@ impl UserLock {
         Ok(__is_locked_out != 0)
     }
 
-    /// Lock the object. Only the user who locked the object can unlock it. If the object was locked without a specific user, or with an anonymous user, any user can unlock it.
+    /// Lock the object. Only the user who locked the object can unlock it. If the object was locked without a specific user,
+    /// or with an anonymous user, any user can unlock it.
     ///
     /// # Parameters
     /// - `user`: User performing the lock action.
@@ -4812,7 +5041,8 @@ impl UserLock {
         Ok(())
     }
 
-    /// Lock the object. Only the user who locked the object can unlock it. If the object was locked without a specific user, or with an anonymous user, any user can unlock it.
+    /// Lock the object. Only the user who locked the object can unlock it. If the object was locked without a specific user,
+    /// or with an anonymous user, any user can unlock it.
     ///
     /// # Parameters
     /// - `user`: User performing the lock action.
@@ -4824,7 +5054,8 @@ impl UserLock {
         Ok(())
     }
 
-    /// Unlock the object. Only the user who locked the object can unlock it. If the object was locked without a specific user, or with an anonymous user, any user can unlock it.
+    /// Unlock the object. Only the user who locked the object can unlock it. If the object was locked without a specific user,
+    /// or with an anonymous user, any user can unlock it.
     ///
     /// # Parameters
     /// - `user`: User performing the unlock action.
@@ -4836,7 +5067,8 @@ impl UserLock {
         Ok(())
     }
 
-    /// Unlock the object. Only the user who locked the object can unlock it. If the object was locked without a specific user, or with an anonymous user, any user can unlock it.
+    /// Unlock the object. Only the user who locked the object can unlock it. If the object was locked without a specific user,
+    /// or with an anonymous user, any user can unlock it.
     ///
     /// # Parameters
     /// - `user`: User performing the unlock action.

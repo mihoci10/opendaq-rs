@@ -3,10 +3,11 @@
 # `make bindings` clones the pinned openDAQ source, builds the native
 # libraries (requires CMake + a C++ toolchain), copies them into
 # bin/$(OPENDAQ_RUNTIME_TRIPLE)/, and regenerates the generated Rust sources.
-# End users never need this: released crates download prebuilt binaries.
+# Released crates download the official openDAQ release's libraries instead;
+# this build serves development, and systems those libraries do not run on.
 
-OPENDAQ_REPO_URL ?= https://github.com/adolenc/openDAQ.git
-OPENDAQ_REF ?= c-bindings-docstrings
+OPENDAQ_REPO_URL ?= https://github.com/openDAQ/openDAQ.git
+OPENDAQ_REF ?= v3.40.4
 
 OPENDAQ_SOURCE_DIR ?= tmp/openDAQ
 OPENDAQ_BUILD_DIR ?= tmp/build

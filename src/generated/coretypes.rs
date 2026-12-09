@@ -11,8 +11,10 @@ use crate::generated::*;
 use std::ffi::c_char;
 
 /// Represents binary large object (BLOB).
+///
 /// Binary data is just a continuously allocated memory of a specific size. A client can get a pointer to
 /// internal buffer and size it.
+///
 /// Wrapper over the openDAQ `daqBinaryData` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -57,6 +59,7 @@ impl crate::value::FromDaqOwned for BinaryData {
 }
 
 /// Objects that can be cloned implement this interface.
+///
 /// Wrapper over the openDAQ `daqCloneable` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -101,10 +104,12 @@ impl crate::value::FromDaqOwned for Cloneable {
 }
 
 /// Enables comparison to another object.
+///
 /// Use this interface to compare the object to another object. his interface is implemented by types
 /// whose values can be ordered or sorted. It requires that implementing types define a single method,
 /// `compareTo`, that indicates whether the position of the current instance in the sort order is before,
 /// after, or the same as a second object of the same type.
+///
 /// Wrapper over the openDAQ `daqComparable` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -151,14 +156,18 @@ impl crate::value::FromDaqOwned for Comparable {
 /// Represents a complex number as `IComplexNumber` interface. Use this interface to wrap
 /// complex number when you need to add the number to lists, dictionaries and
 /// other containers which accept `IBaseObject` and derived interfaces.
+///
 /// Complex numbers have two components: real and imaginary. Both of them are of Float type.
+///
 /// Available factories:
 /// ```text
 /// // Creates a new ComplexNumber object. Throws exception if not successful.
 /// IComplexNumber* ComplexNumber_Create(ComplexFloat64* value)
+///
 /// // Creates a new ComplexNumber object. Returns error code if not successful.
 /// ErrCode createComplexNumber(IComplexNumber** obj, ComplexFloat64 value)
 /// ```
+///
 /// Wrapper over the openDAQ `daqComplexNumber` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -203,8 +212,10 @@ impl crate::value::FromDaqOwned for ComplexNumberObject {
 }
 
 /// Enables conversion of the object to either Int, Float, or Bool type.
+///
 /// An object which implements `IIntObject` will typically also implement IConvertible,
 /// which allows conversion to other types.
+///
 /// Example:
 /// ```text
 /// IIntObject* intObj = ...;
@@ -212,12 +223,15 @@ impl crate::value::FromDaqOwned for ComplexNumberObject {
 /// auto errCode = intObj.queryInterface(IConvertible::Id, reinterpret_cast<void**>(&conv));
 /// if (OPENDAQ_FAILED(errCode))
 /// return;
+///
 /// Float val;
 /// errCode = conv->toFloat(&val);
 /// if (OPENDAQ_FAILED(errCode))
 /// return;
+///
 /// // print val
 /// ```
+///
 /// Wrapper over the openDAQ `daqConvertible` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -340,6 +354,7 @@ impl crate::value::FromDaqOwned for Deserializer {
 }
 
 /// Interface enabling introspection into the expected key and value types of the dictionary.
+///
 /// Wrapper over the openDAQ `daqDictElementType` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -383,17 +398,21 @@ impl crate::value::FromDaqOwned for DictElementType {
     }
 }
 
-/// Enumeration types define the enumerator names and values of Enumerations with a name matching that of the Enumeration type.
+/// Enumeration types define the enumerator names and values of Enumerations with a name matching
+/// that of the Enumeration type.
+///
 /// An Enumeration type provides a String-type name, a list of enumerator names (list of Strings) and
 /// a list of enumerator values (list of Integer objects). To use Enumeration types for creating Enumeration
 /// objects, they must be added to the Type Manager. Alternatively, if an Enumeration is created without
 /// a matching Enumeration type in the manager, a default Enumeration type is generated based on the
 /// enumerator names and values of the created Enumeration object. This generated Enumeration type is then
 /// added to the Type Manager.
+///
 /// The enumerator values are represented as a list of Integer objects. These values can be explicitly specified
 /// during Enumeration type creation, or only the first enumerator value can be specified, with the rest
 /// automatically assigned in ascending order, starting from that value (or from the default '0' value if not
 /// specified).
+///
 /// Wrapper over the openDAQ `daqEnumerationType` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -476,8 +495,6 @@ impl crate::value::FromDaqOwned for ErrorInfo {
     }
 }
 
-/// @ingroup types_events
-/// @defgroup types_event_args EventArgs
 /// Wrapper over the openDAQ `daqEventArgs` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -521,8 +538,6 @@ impl crate::value::FromDaqOwned for EventArgs {
     }
 }
 
-/// @ingroup types_events
-/// @defgroup types_event_handler EventHandler
 /// Wrapper over the openDAQ `daqEventHandler` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -567,8 +582,10 @@ impl crate::value::FromDaqOwned for EventHandler {
 }
 
 /// Transforms a mutable object to an immutable object.
+///
 /// If an object supports IFreezable interface, it is possible to transform it to immutable object.
 /// Once the object is frozen, it should not allow to change any of its properties or internal state.
+///
 /// Wrapper over the openDAQ `daqFreezable` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -652,8 +669,10 @@ impl crate::value::FromDaqOwned for Inspectable {
 }
 
 /// An iterable object can construct iterators and use them to iterate through items.
+///
 /// Use this interface to get the start and end iterators. Use iterators to iterate through
 /// available items. Containers such as lists and dictionaries usually implement this interface.
+///
 /// Wrapper over the openDAQ `daqIterable` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -698,11 +717,14 @@ impl crate::value::FromDaqOwned for Iterable {
 }
 
 /// Use this interface to iterator through items of a container object.
+///
 /// Call moveNext function in a loop until it returns OPENDAQ_NO_MORE_ITEMS. Iteration
 /// cannot be restarted. In this case a new iterator must be created.
+///
 /// Example:
 /// ```text
 /// IIterator* it = ...;
+///
 /// while (it->moveNext() != OPENDAQ_NO_MORE_ITEMS)
 /// {
 /// IBaseObject* obj;
@@ -710,6 +732,7 @@ impl crate::value::FromDaqOwned for Iterable {
 /// // do something with obj
 /// }
 /// ```
+///
 /// Wrapper over the openDAQ `daqIterator` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -754,6 +777,7 @@ impl crate::value::FromDaqOwned for ObjectIterator {
 }
 
 /// Interface enabling introspection into the expected element type of the list.
+///
 /// Wrapper over the openDAQ `daqListElementType` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -840,8 +864,6 @@ impl crate::value::FromDaqOwned for RecursiveSearch {
     }
 }
 
-/// @ingroup types_serialization
-/// @defgroup types_serializable Serializable
 /// Wrapper over the openDAQ `daqSerializable` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -885,8 +907,6 @@ impl crate::value::FromDaqOwned for Serializable {
     }
 }
 
-/// @ingroup types_serialization
-/// @defgroup types_serialized_list SerializedList
 /// Wrapper over the openDAQ `daqSerializedList` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -930,8 +950,6 @@ impl crate::value::FromDaqOwned for SerializedList {
     }
 }
 
-/// @ingroup types_serialization
-/// @defgroup types_serialized_object SerializedObject
 /// Wrapper over the openDAQ `daqSerializedObject` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -1014,7 +1032,9 @@ impl crate::value::FromDaqOwned for Serializer {
     }
 }
 
-/// Simple type created from a CoreType. The name of the type matches that of the CoreType used for its construction (eg. ctInt == "int"
+/// Simple type created from a CoreType. The name of the type matches that of the CoreType
+/// used for its construction (eg. ctInt == "int"
+///
 /// Wrapper over the openDAQ `daqSimpleType` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -1058,7 +1078,9 @@ impl crate::value::FromDaqOwned for SimpleType {
     }
 }
 
-/// Builder component of Struct objects. Contains setter methods to configure the Struct parameters, and a `build` method that builds the Struct object.
+/// Builder component of Struct objects. Contains setter methods to configure the Struct parameters, and a
+/// `build` method that builds the Struct object.
+///
 /// Wrapper over the openDAQ `daqStructBuilder` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -1102,8 +1124,6 @@ impl crate::value::FromDaqOwned for StructBuilder {
     }
 }
 
-/// @ingroup types_types
-/// @defgroup types_types_type_manager Type manager private
 /// Wrapper over the openDAQ `daqTypeManagerPrivate` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -1147,8 +1167,6 @@ impl crate::value::FromDaqOwned for TypeManagerPrivate {
     }
 }
 
-/// @ingroup types_utility
-/// @defgroup types_updatable Updatable
 /// Wrapper over the openDAQ `daqUpdatable` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -1192,7 +1210,12 @@ impl crate::value::FromDaqOwned for Updatable {
     }
 }
 
-/// Represents a semantic version composing of: - major version representing breaking changes - minor version representing new features - patch version representing only bug fixes.
+/// Represents a semantic version
+/// composing of:
+/// - major version representing breaking changes
+/// - minor version representing new features
+/// - patch version representing only bug fixes.
+///
 /// Wrapper over the openDAQ `daqVersionInfo` interface.
 #[repr(transparent)]
 #[derive(Clone, Debug)]
@@ -1278,6 +1301,9 @@ impl Cloneable {
 
 impl Comparable {
     /// Compares the object to another object.
+    /// Compares the current instance with another object of the same type and returns an integer that
+    /// indicates whether the current instance precedes, follows, or occurs in the same position in the
+    /// sort order as the other object.
     ///
     /// # Parameters
     /// - `obj`: Object for comparison.
@@ -1285,7 +1311,7 @@ impl Comparable {
     /// # Errors
     /// - `OPENDAQ_LOWER`: The object's value is lower than the value of the compared object.
     /// - `OPENDAQ_HIGHER`: The object's value is higher than the value of the compared object.
-    /// - `OPENDAQ_EQUAL`: The object's value is equal to the value of the compared object. Compares the current instance with another object of the same type and returns an integer that indicates whether the current instance precedes, follows, or occurs in the same position in the sort order as the other object.
+    /// - `OPENDAQ_EQUAL`: The object's value is equal to the value of the compared object.
     ///
     /// Calls the openDAQ C function `daqComparable_compareTo()`.
     pub fn compare_to(&self, obj: impl Into<Value>) -> Result<()> {
@@ -1532,6 +1558,11 @@ impl ErrorInfo {
         Ok(unsafe { crate::marshal::require_object::<ErrorInfo>(__obj as *mut _, "daqErrorInfo_createErrorInfo") }?)
     }
 
+    /// Gets the line number in the file where the error occurred.
+    ///
+    /// # Parameters
+    /// - `file_line`: Line number.
+    ///
     /// Calls the openDAQ C function `daqErrorInfo_getFileLine()`.
     pub fn file_line(&self) -> Result<i64> {
         let mut __file_line: i64 = Default::default();
@@ -1540,6 +1571,11 @@ impl ErrorInfo {
         Ok(__file_line)
     }
 
+    /// Gets the file name where the error occurred.
+    ///
+    /// # Parameters
+    /// - `file_name`: File name.
+    ///
     /// Calls the openDAQ C function `daqErrorInfo_getFileName()`.
     pub fn file_name(&self) -> Result<String> {
         let mut __file_name: *const c_char = std::ptr::null();
@@ -1548,6 +1584,11 @@ impl ErrorInfo {
         Ok(unsafe { crate::marshal::copy_const_char_ptr(__file_name) })
     }
 
+    /// Gets the message of the error.
+    ///
+    /// # Parameters
+    /// - `message`: Error description.
+    ///
     /// Calls the openDAQ C function `daqErrorInfo_getMessage()`.
     pub fn message(&self) -> Result<String> {
         let mut __message: *mut sys::daqString = std::ptr::null_mut();
@@ -1556,6 +1597,11 @@ impl ErrorInfo {
         Ok(unsafe { crate::marshal::take_string(__message) })
     }
 
+    /// Gets the source of the error.
+    ///
+    /// # Parameters
+    /// - `source`: Error source.
+    ///
     /// Calls the openDAQ C function `daqErrorInfo_getSource()`.
     pub fn source(&self) -> Result<String> {
         let mut __source: *mut sys::daqString = std::ptr::null_mut();
@@ -1564,6 +1610,11 @@ impl ErrorInfo {
         Ok(unsafe { crate::marshal::take_string(__source) })
     }
 
+    /// Sets the line number in the file where the error occurred.
+    ///
+    /// # Parameters
+    /// - `file_line`: Line number.
+    ///
     /// Calls the openDAQ C function `daqErrorInfo_setFileLine()`.
     pub fn set_file_line(&self, file_line: i64) -> Result<()> {
         let __code = unsafe { (crate::sys::api().daqErrorInfo_setFileLine)(self.as_raw() as *mut _, file_line) };
@@ -1571,6 +1622,11 @@ impl ErrorInfo {
         Ok(())
     }
 
+    /// Sets the file name where the error occurred.
+    ///
+    /// # Parameters
+    /// - `file_name`: File name.
+    ///
     /// Calls the openDAQ C function `daqErrorInfo_setFileName()`.
     pub fn set_file_name(&self, file_name: &str) -> Result<()> {
         let __file_name = crate::marshal::make_c_string(file_name)?;
@@ -1579,6 +1635,11 @@ impl ErrorInfo {
         Ok(())
     }
 
+    /// Sets the message of the error.
+    ///
+    /// # Parameters
+    /// - `message`: Error description.
+    ///
     /// Calls the openDAQ C function `daqErrorInfo_setMessage()`.
     pub fn set_message(&self, message: &str) -> Result<()> {
         let __message = crate::marshal::make_string(message)?;
@@ -1587,6 +1648,11 @@ impl ErrorInfo {
         Ok(())
     }
 
+    /// Sets the source of the error.
+    ///
+    /// # Parameters
+    /// - `source`: Error source.
+    ///
     /// Calls the openDAQ C function `daqErrorInfo_setSource()`.
     pub fn set_source(&self, source: &str) -> Result<()> {
         let __source = crate::marshal::make_string(source)?;
@@ -1637,7 +1703,8 @@ impl EventHandler {
 }
 
 impl Freezable {
-    /// Makes the object frozen/immutable. It should return OPENDAQ_IGNORED value if the object is already frozen.
+    /// Makes the object frozen/immutable.
+    /// It should return OPENDAQ_IGNORED value if the object is already frozen.
     ///
     /// Calls the openDAQ C function `daqFreezable_freeze()`.
     pub fn freeze(&self) -> Result<()> {
@@ -2193,9 +2260,11 @@ impl StructBuilder {
     }
 
     /// Gets a list of all Struct field names.
+    /// The list of names will be of equal length to the list of values. Additionally, the name of a field at any given
+    /// index corresponds to the value stored in the list of values.
     ///
     /// # Returns
-    /// - `names`: The list of field names. The list of names will be of equal length to the list of values. Additionally, the name of a field at any given index corresponds to the value stored in the list of values.
+    /// - `names`: The list of field names.
     ///
     /// Calls the openDAQ C function `daqStructBuilder_getFieldNames()`.
     pub fn field_names(&self) -> Result<Vec<String>> {
@@ -2206,9 +2275,11 @@ impl StructBuilder {
     }
 
     /// Gets a list of all Struct field values.
+    /// The list of names will be of equal length to the list of values. Additionally, the name of a field at any given
+    /// index corresponds to the value stored in the list of values.
     ///
     /// # Returns
-    /// - `values`: The list of field values. The list of names will be of equal length to the list of values. Additionally, the name of a field at any given index corresponds to the value stored in the list of values.
+    /// - `values`: The list of field values.
     ///
     /// Calls the openDAQ C function `daqStructBuilder_getFieldValues()`.
     pub fn field_values(&self) -> Result<Vec<Value>> {
@@ -2264,9 +2335,11 @@ impl StructBuilder {
     }
 
     /// Gets a list of all Struct field values.
+    /// The list of names will be of equal length to the list of values. Additionally, the name of a field at any given
+    /// index corresponds to the value stored in the list of values.
     ///
     /// # Returns
-    /// - `values`: The list of field values. The list of names will be of equal length to the list of values. Additionally, the name of a field at any given index corresponds to the value stored in the list of values.
+    /// - `values`: The list of field values.
     ///
     /// Calls the openDAQ C function `daqStructBuilder_setFieldValues()`.
     pub fn set_field_values(&self, values: impl Into<Value>) -> Result<()> {

@@ -390,7 +390,7 @@ fn high_level_coretypes_event_handler_from_function() -> opendaq::Result<()> {
     // ref releasing): sender and args arrive wrapped with references managed.
     let event = Event::new()?;
     let captured = Arc::new(Mutex::new(None::<String>));
-    let handler = event.subscribe({
+    let subscription = event.subscribe({
         let captured = captured.clone();
         move |_sender, args| {
             let args = args
@@ -408,7 +408,7 @@ fn high_level_coretypes_event_handler_from_function() -> opendaq::Result<()> {
         1,
         "subscribe should register the closure handler"
     );
-    handler.handle_event(&sender, &event_args)?;
+    subscription.handler().handle_event(&sender, &event_args)?;
     assert_eq!(
         captured.lock().unwrap().as_deref(),
         Some("fn_event"),
@@ -420,7 +420,7 @@ fn high_level_coretypes_event_handler_from_function() -> opendaq::Result<()> {
 #[test]
 fn high_level_coretypes_event_handler_routing() -> opendaq::Result<()> {
     // Distinct closure handlers must get distinct trampolines that route to
-    // their own closures, and a slot freed by unsubscribe must be reusable.
+    // their own closures, also for handlers subscribed after a removal.
     let event = Event::new()?;
     let a = Arc::new(AtomicI64::new(0));
     let b = Arc::new(AtomicBool::new(false));
@@ -440,7 +440,7 @@ fn high_level_coretypes_event_handler_routing() -> opendaq::Result<()> {
         2,
         "both closure handlers should subscribe"
     );
-    handler_a.handle_event(&sender, &event_args)?;
+    handler_a.handler().handle_event(&sender, &event_args)?;
     assert_eq!(
         a.load(Ordering::SeqCst),
         1,
@@ -451,17 +451,84 @@ fn high_level_coretypes_event_handler_routing() -> opendaq::Result<()> {
         "the other handler must not be invoked"
     );
 
-    event.unsubscribe(&handler_a)?;
+    handler_a.unsubscribe()?;
     a.store(0, Ordering::SeqCst);
     let handler_c = event.subscribe({
         let a = a.clone();
         move |_s, _args| a.store(42, Ordering::SeqCst)
     })?;
-    handler_c.handle_event(&sender, &event_args)?;
+    handler_c.handler().handle_event(&sender, &event_args)?;
     assert_eq!(
         a.load(Ordering::SeqCst),
         42,
-        "a handler subscribed after a removal (reusing a freed slot) should still work"
+        "a handler subscribed after a removal should still work"
+    );
+    Ok(())
+}
+
+#[test]
+fn high_level_coretypes_event_handler_outlives_unsubscribe() -> opendaq::Result<()> {
+    // Unsubscribing from one event must not free the closure of a handler
+    // that another event still holds: a new handler would take over its slot.
+    let first = Event::new()?;
+    let second = Event::new()?;
+    let calls = Arc::new(AtomicI64::new(0));
+    let subscription = first.subscribe({
+        let calls = calls.clone();
+        move |_s, _args| {
+            calls.fetch_add(1, Ordering::SeqCst);
+        }
+    })?;
+    let handler = subscription.handler().clone();
+    second.add_handler(&handler)?;
+    subscription.unsubscribe()?;
+
+    let unrelated = Arc::new(AtomicBool::new(false));
+    let _other = Event::new()?.subscribe({
+        let unrelated = unrelated.clone();
+        move |_s, _args| unrelated.store(true, Ordering::SeqCst)
+    })?;
+    handler.handle_event(&BaseObject::new()?, &EventArgs::new(1, "e")?)?;
+    assert_eq!(
+        (
+            calls.load(Ordering::SeqCst),
+            unrelated.load(Ordering::SeqCst)
+        ),
+        (1, false),
+        "a handler still subscribed elsewhere should run its own closure"
+    );
+    Ok(())
+}
+
+#[test]
+fn high_level_coretypes_event_handler_slots_are_reclaimed() -> opendaq::Result<()> {
+    // Slots return to the pool once nothing references their handler, so
+    // creating far more handlers than there are slots keeps working.
+    let event = Event::new()?;
+    for _ in 0..3 * opendaq::sys::TRAMPOLINE_POOL_SIZE {
+        event.subscribe(|_s, _args| {})?.unsubscribe()?;
+    }
+    Ok(())
+}
+
+#[test]
+fn high_level_coretypes_error_message_belongs_to_its_failure() -> opendaq::Result<()> {
+    // A failure that stores no error info must not borrow the message an
+    // earlier, different failure left on the thread.
+    let object = PropertyObject::new()?;
+    let missing = object
+        .property_value("Missing")
+        .expect_err("reading a missing property should fail");
+    assert!(
+        missing.message().is_some(),
+        "the failing call should carry openDAQ's message"
+    );
+    let unrelated = opendaq::sys::check(opendaq::sys::OPENDAQ_ERR_INVALIDPARAMETER, "unrelated")
+        .expect_err("a failure code should map to an error");
+    assert_eq!(
+        unrelated.message(),
+        None,
+        "a different failure should not take the earlier message"
     );
     Ok(())
 }

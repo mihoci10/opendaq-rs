@@ -21,12 +21,8 @@
 //!     }
 //!
 //!     let device = instance.add_device("daqref://device0")?.expect("device");
-//!     let channel = instance
-//!         .find_component("Dev/RefDev0/IO/AI/RefCh0")?
-//!         .expect("reference channel not found")
-//!         .cast::<opendaq::Channel>()?;
-//!     let signal = &channel.signals()?[0];
-//!     let reader = StreamReader::<f64>::new(signal)?;
+//!     let channel = &device.channels()?[0];
+//!     let reader = StreamReader::<f64>::new(&channel.signals()?[0])?;
 //!
 //!     device.set_property_value("GlobalSampleRate", 100)?;
 //!     channel.set_property_value("Frequency", 0.5)?;
@@ -65,6 +61,7 @@ pub(crate) mod sealed {
 }
 
 pub use error::{clear_error_info, Error, Result};
+pub use events::{EventSender, Subscription, TypedEvent};
 pub use generated::*;
 pub use loader::{install_native_libraries, LoadError};
 pub use object::{BaseObject, Interface};

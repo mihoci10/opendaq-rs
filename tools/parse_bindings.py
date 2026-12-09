@@ -3,6 +3,17 @@
 parse_bindings.py - Walk openDAQ C binding headers and emit a JSONL stream
 of parsed bindings (functions, interfaces, enums, typedefs, error codes).
 
+Two sources in the openDAQ repository are read:
+
+  bindings/c/include/   the generated C headers: function signatures, typedefs,
+                        enums and error codes.
+  core/**/include/      the C++ interface headers the C headers are generated
+                        from: interface inheritance, list/dict element types,
+                        default argument values and doc comments.  The C
+                        headers do not carry these, so they are matched to the
+                        C functions by name (IDevice::getDevices is
+                        daqDevice_getDevices).
+
 Usage:
     python parse_bindings.py --opendaq-repo tmp/openDAQ/
     python parse_bindings.py --opendaq-repo tmp/openDAQ/ --kinds function interface
@@ -27,16 +38,17 @@ JSON schema (per kind):
                                class / method split on the first '_'
     return_type    : TypeDesc
     arguments[]    : { name: str, type: TypeDesc, default_value: str? }
-                               default_value present only for arguments that
-                               carry a // [defaultValue(...)] annotation
-    docstring      : str     - raw doxygen text with newlines preserved
+                               default_value present only for arguments with
+                               a default in the C++ declaration
+    docstring      : str     - doxygen text from the C++ declaration, line
+                               breaks kept
     source_file    : str     - relative path from the repo root
 
   interface:
     name           : str     - e.g. "daqDevice"
     parent         : str     - parent interface from DECLARE_OPENDAQ_INTERFACE
     docstring      : str
-    source_file    : str
+    source_file    : str     - the C header declaring daqDevice_getInterfaceId
 
   typedef:
     name           : str     - C typedef name
@@ -65,43 +77,41 @@ import argparse
 import json
 import re
 import sys
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Iterable, TypeVar
-
-T = TypeVar("T")
+from typing import Iterable
 
 
 # ---------------------------------------------------------------------------
 # Patterns (compiled once)
 # ---------------------------------------------------------------------------
 
-# Single-line comment that wraps DECLARE_OPENDAQ_INTERFACE
-IFACE_COMMENT_RE = re.compile(
-    r"^\s*//\s*DECLARE_OPENDAQ_INTERFACE\s*\(\s*(\w+)\s*,\s*(\w+)\s*\)\s*$",
-    re.M,
+# C++: DECLARE_OPENDAQ_INTERFACE(IDevice, IFolder)
+CPP_INTERFACE_RE = re.compile(
+    r"\bDECLARE_OPENDAQ_INTERFACE(?:_EX)?\s*\(\s*I(\w+)\s*,\s*I(\w+)\s*\)"
 )
 
-# Single-line [templateType(param, Key, Value)] or [elementType(param, Elem)]
-_TEMPLATE_TYPE_RE = re.compile(
-    r"^\s*//\s*\[(templateType|elementType)\s*\(\s*(\w+)\s*,\s*([\w,\s]+)\)\s*\]\s*$",
-    re.M,
+# C++: virtual ErrCode INTERFACE_FUNC getDevices(IList** devices, ISearchFilter* searchFilter = nullptr) = 0;
+CPP_METHOD_RE = re.compile(
+    r"\bvirtual\s+(?:ErrCode|void)\s+INTERFACE_FUNC\w*\s+(\w+)\s*\((.*?)\)\s*(?:const\s*)?=\s*0\s*;",
+    re.S,
 )
 
-# Single-line [defaultValue(param, value)] — the source-language default for an
-# argument (e.g. nullptr, 0, -1).  C has no default arguments, so RTGen preserves
-# them as comment annotations alongside the templateType/elementType ones.
-_DEFAULT_VALUE_RE = re.compile(
-    r"^\s*//\s*\[defaultValue\s*\(\s*(\w+)\s*,\s*(.+?)\s*\)\s*\]\s*$",
-    re.M,
-)
+# C++: OPENDAQ_DECLARE_CLASS_FACTORY[_WITH_INTERFACE...](LIBRARY_FACTORY, Name, [IInterface,] args...)
+CPP_FACTORY_RE = re.compile(r"\bOPENDAQ_DECLARE_CLASS_FACTORY(\w*)\s*\(")
+
+# C++: a `// [...]` annotation line, e.g.
+#   // [elementType(signals, ISignal), returnSelf]
+#   // [templateType(event, "PropertyObjectPtr, PropertyValueEventArgsPtr"), returnSelf]
+CPP_ANNOTATION_LINE_RE = re.compile(r"^[ \t]*//[ \t]*\[(.*)\][ \t]*$", re.M)
+CPP_TYPE_ANNOTATION_RE = re.compile(r"(templateType|elementType)\s*\(([^()]*)\)")
 
 # Doxygen /** ... @brief ... */ block (greedy across lines)
 DOXY_BLOCK_RE = re.compile(r"/\*!.*?\*/", re.S)
 
-# /* ... */ regular comment (non-doxygen)
-REGULAR_BLOCK_COMMENT_RE = re.compile(r"/\*(?!!).*?\*/", re.S)
-# // ... single-line comment (not matching our special annotations)
+# /* ... */ comment, doxygen or not
+BLOCK_COMMENT_RE = re.compile(r"/\*.*?\*/", re.S)
+# // ... comment
 SL_COMMENT_RE = re.compile(r"//[^\n]*")
 
 # Preprocessor directives
@@ -320,104 +330,225 @@ def scan_numeric_defines(raw_text: str) -> dict[str, int]:
 
 
 def extract_docstring_summary(doxy_text: str) -> str:
-    """Extract a clean summary from a /*! ... */ doxygen block.
-
-    Strips the comment delimiters and leading * on each line,
-    then concatenates everything into one plain string.
-    """
-    # Remove the /*! and */
-    inner = doxy_text[3:-2].strip()
-    # Strip leading * on each line
+    """The text of a /*! ... */ doxygen block, without the comment delimiters,
+    the leading * of each line, and doxygen group markers (@{ / @}).  Line
+    breaks and blank lines stay: the generator's doc renderer reads them."""
     lines: list[str] = []
-    for line in inner.split("\n"):
+    for line in doxy_text[3:-2].split("\n"):
         stripped = line.strip()
         if stripped.startswith("*"):
             stripped = stripped[1:].strip()
-        if stripped:
+        if stripped not in ("@{", "@}"):
             lines.append(stripped)
-    return "\n".join(lines)
+    return "\n".join(lines).strip()
 
 
 # ---------------------------------------------------------------------------
-# Main parser
+# C++ interface metadata
 # ---------------------------------------------------------------------------
 
-# ---------------------------------------------------------------------------
-# Association helpers (operate on line-indexed annotation maps)
-# ---------------------------------------------------------------------------
+@dataclass
+class ArgumentMeta:
+    key_type: str | None = None
+    value_type: str | None = None
+    default_value: str | None = None
 
-def _blank_single_line_comments(text: str) -> str:
-    """Replace // ... comments with spaces, preserving line positions and
-    /*! ... */ doxygen blocks intact."""
-    # Protect doxygen blocks first
-    doxy_spans = [(m.start(), m.end()) for m in DOXY_BLOCK_RE.finditer(text)]
-    chars = list(text)
-    i = 0
-    while i < len(chars) - 1:
-        if chars[i] == "/" and chars[i + 1] == "/":
-            # Don't blank inside doxygen blocks
-            inside_doxy = any(start <= i < end for start, end in doxy_spans)
-            if inside_doxy:
-                i += 1
-                continue
-            # Blank from // to end of line
-            while i < len(chars) and chars[i] != "\n":
-                chars[i] = " "
-                i += 1
-        else:
-            i += 1
-    return "".join(chars)
+
+@dataclass
+class FunctionMeta:
+    docstring: str = ""
+    arguments: dict[str, ArgumentMeta] = field(default_factory=dict)
+
+
+@dataclass
+class InterfaceMeta:
+    parent: str = ""
+    docstring: str = ""
+
+
+def _strip_interface_prefix(type_name: str) -> str:
+    """ISignal -> Signal; names that are not interfaces stay as they are."""
+    type_name = type_name.strip()
+    if len(type_name) > 1 and type_name[0] == "I" and type_name[1].isupper():
+        return type_name[1:]
+    return type_name
 
 
 def _blank_non_newlines(text: str) -> str:
     return re.sub(r"[^\n]", " ", text)
 
-def _find_doc_for_decl(
-    decl_offset: int,
-    doxy_blocks: list[tuple[int, str]],
-    code_only: str,
+
+def _blank_matches(text: str, pattern: re.Pattern) -> str:
+    return pattern.sub(lambda m: _blank_non_newlines(m.group(0)), text)
+
+
+def _code_only(text: str) -> str:
+    """*text* with comments and preprocessor lines blanked out, keeping every
+    other character at its offset.  Block comments go first, so a `//` inside
+    one (a URL, say) cannot hide its closing `*/`."""
+    for pattern in (BLOCK_COMMENT_RE, SL_COMMENT_RE, PREPROCESSOR_RE):
+        text = _blank_matches(text, pattern)
+    return text
+
+
+def _matching_close(text: str, open_index: int, opening: str, closing: str) -> int:
+    depth = 0
+    for i in range(open_index, len(text)):
+        if text[i] == opening:
+            depth += 1
+        elif text[i] == closing:
+            depth -= 1
+            if depth == 0:
+                return i
+    raise ValueError(f"unbalanced {opening!r} at offset {open_index}")
+
+
+def _split_top_level(text: str) -> list[str]:
+    """Split on commas that are not nested in parentheses, brackets or braces."""
+    parts: list[str] = []
+    depth = 0
+    current: list[str] = []
+    for ch in text:
+        if ch in "(<{":
+            depth += 1
+        elif ch in ")>}":
+            depth -= 1
+        if ch == "," and depth == 0:
+            parts.append("".join(current))
+            current = []
+        else:
+            current.append(ch)
+    parts.append("".join(current))
+    return [p.strip() for p in parts if p.strip()]
+
+
+def _cpp_doc_before(
+    offset: int, gap_start: int, doxy_blocks: list[tuple[int, int, str]], code_only: str
 ) -> str:
-    """Return the docstring from the doxygen block immediately preceding
-    *decl_offset*.
-
-    A block counts only when nothing but whitespace separates its end from
-    the declaration in *code_only* (a view of the source with every comment
-    and preprocessor line blanked out).  This stops a declaration from
-    inheriting the doc of an earlier sibling when another declaration sits
-    between them — e.g. a factory function with no doc of its own must not
-    pick up the previous method's doc."""
-    best_end = -1
-    best_raw = ""
-    for end_off, raw in doxy_blocks:
-        if best_end < end_off <= decl_offset:
-            best_end = end_off
-            best_raw = raw
-    if not best_raw or code_only[best_end:decl_offset].strip():
+    """The doxygen block nearest before *offset* that starts after *gap_start*
+    (the end of the previous declaration) and has only comments between its
+    end and *offset*."""
+    best: tuple[int, int, str] | None = None
+    for start, end, raw in doxy_blocks:
+        if gap_start <= start and end <= offset:
+            best = (start, end, raw)
+    if best is None or code_only[best[1]:offset].strip():
         return ""
-    return extract_docstring_summary(best_raw)
+    return extract_docstring_summary(best[2])
 
 
-def _collect_annotations_before(
-    func_ln: int, annotations: dict[int, list[T]]
-) -> list[T]:
-    """Return all annotations on lines before *func_ln*, flattened in line order.
-    Clears consumed lines so they aren't reused by a later declaration."""
-    result: list[T] = []
-    consumed: list[int] = []
-    for ln in sorted(annotations.keys()):
-        if ln < func_ln:
-            result.extend(annotations[ln])
-            consumed.append(ln)
-    for ln in consumed:
-        del annotations[ln]
-    return result
+def _cpp_type_annotations(text: str, start: int, end: int) -> dict[str, ArgumentMeta]:
+    """templateType / elementType annotations on `// [...]` lines in a range.
 
+    Two or more types name a dictionary's key and value types (RTGen reads
+    elementType(dictionary, IString, IBaseObject) that way too); one type names
+    a list's element type."""
+    found: dict[str, ArgumentMeta] = {}
+    for line in CPP_ANNOTATION_LINE_RE.finditer(text, start, end):
+        for item in CPP_TYPE_ANNOTATION_RE.finditer(line.group(1)):
+            parts = [_strip_interface_prefix(p) for p in item.group(2).replace('"', "").split(",")]
+            param, types = parts[0], [t for t in parts[1:] if t]
+            if len(types) >= 2:
+                found[param] = ArgumentMeta(key_type=types[0], value_type=types[-1])
+            elif types:
+                found[param] = ArgumentMeta(value_type=types[0])
+    return found
+
+
+def _cpp_arguments(raw_args: str) -> list[tuple[str, str | None]]:
+    """(name, default) per argument of a C++ method declaration."""
+    arguments: list[tuple[str, str | None]] = []
+    for part in _split_top_level(raw_args):
+        default = None
+        if "=" in part:
+            part, default = (p.strip() for p in part.split("=", 1))
+        try:
+            arguments.append((split_arg_decl(part)[1], default))
+        except ValueError:
+            pass
+    return arguments
+
+
+class CppMetadata:
+    """Interface and function metadata from the C++ headers, keyed by C name."""
+
+    def __init__(self) -> None:
+        self.interfaces: dict[str, InterfaceMeta] = {}
+        self.functions: dict[str, FunctionMeta] = {}
+
+    @classmethod
+    def load(cls, repo_root: Path) -> "CppMetadata":
+        metadata = cls()
+        core = repo_root / "core"
+        if not core.is_dir():
+            raise ValueError(f"No core/ directory with the C++ interface headers under {repo_root}")
+        for path in sorted(core.rglob("*.h")):
+            parts = path.relative_to(repo_root).parts
+            if "include" not in parts or "tests" in parts:
+                continue
+            metadata._parse_header(path.read_text(encoding="utf-8", errors="replace"))
+        return metadata
+
+    def _parse_header(self, text: str) -> None:
+        doxy_blocks = [(m.start(), m.end(), m.group(0)) for m in DOXY_BLOCK_RE.finditer(text)]
+        code_only = _code_only(text)
+
+        declarations = [(m, self._parse_interface) for m in CPP_INTERFACE_RE.finditer(code_only)]
+        declarations += [(m, self._parse_factory) for m in CPP_FACTORY_RE.finditer(code_only)]
+        declarations.sort(key=lambda d: d[0].start())
+
+        gap_start = 0
+        for m, parse in declarations:
+            gap_start = parse(text, code_only, doxy_blocks, gap_start, m)
+
+    def _parse_interface(self, text, code_only, doxy_blocks, gap_start, m) -> int:
+        name, parent = m.group(1), m.group(2)
+        self.interfaces["daq" + name] = InterfaceMeta(
+            parent="daq" + parent,
+            docstring=_cpp_doc_before(m.start(), gap_start, doxy_blocks, code_only),
+        )
+        body_open = code_only.index("{", m.end())
+        body_close = _matching_close(code_only, body_open, "{", "}")
+        method_gap = body_open + 1
+        for method in CPP_METHOD_RE.finditer(code_only, body_open, body_close):
+            annotations = _cpp_type_annotations(text, method_gap, method.start())
+            arguments: dict[str, ArgumentMeta] = {}
+            for arg_name, default in _cpp_arguments(method.group(2)):
+                meta = annotations.get(arg_name, ArgumentMeta())
+                meta.default_value = default
+                arguments[arg_name] = meta
+            self.functions[f"daq{name}_{method.group(1)}"] = FunctionMeta(
+                docstring=_cpp_doc_before(method.start(), method_gap, doxy_blocks, code_only),
+                arguments=arguments,
+            )
+            method_gap = method.end()
+        return body_close + 1
+
+    def _parse_factory(self, text, code_only, doxy_blocks, gap_start, m) -> int:
+        open_paren = m.end() - 1
+        close_paren = _matching_close(code_only, open_paren, "(", ")")
+        variant = m.group(1)
+        # Templated factories have no C counterpart.
+        if not variant.startswith("_WITH_INTERFACE_TEMPLATE"):
+            macro_args = _split_top_level(code_only[open_paren + 1:close_paren])
+            factory_name = macro_args[1]
+            interface = factory_name if variant == "" else _strip_interface_prefix(macro_args[2])
+            self.functions[f"daq{interface}_create{factory_name}"] = FunctionMeta(
+                docstring=_cpp_doc_before(m.start(), gap_start, doxy_blocks, code_only),
+            )
+        return close_paren + 1
+
+
+# ---------------------------------------------------------------------------
+# C header parser
+# ---------------------------------------------------------------------------
 
 class HeaderParser:
     """Parses a single C header file and extracts bindings."""
 
-    def __init__(self, source_file: str):
+    def __init__(self, source_file: str, metadata: CppMetadata):
         self.source_file = source_file
+        self.metadata = metadata
         self.interfaces: list[InterfaceDesc] = []
         self.functions: list[FunctionDesc] = []
         self.typedefs: list[TypedefDesc] = []
@@ -426,68 +557,16 @@ class HeaderParser:
     def parse(self, raw_text: str) -> None:
         """Parse raw header text and populate self.{interfaces, functions, typedefs}."""
 
-        # --- Phase 1: scan raw text for doxygen blocks, DECLARE_OPENDAQ_INTERFACE,
-        #     templateType annotations, and function declarations ---
-        # We do this on raw text so positions are accurate for association.
+        # --- Phase 1: function declarations ---
+        # Matched with comments and preprocessor lines blanked out, so a
+        # commented-out declaration is not picked up.
+        code_only = _code_only(raw_text)
+        func_matches: list[tuple[str, str, str]] = []  # (return_str, name, args_str)
+        for m in FUNCTION_RE.finditer(code_only):
+            func_matches.append((m.group(1).strip(), m.group(2), m.group(3).strip()))
 
-        # Doxygen blocks: list of (end_offset, raw text), in source order.
-        doxy_blocks: list[tuple[int, str]] = []
-        for m in DOXY_BLOCK_RE.finditer(raw_text):
-            doxy_blocks.append((m.end(), m.group(0)))
-
-        # DECLARE_OPENDAQ_INTERFACE: list of (name, parent, decl_offset)
-        ifaces: list[tuple[str, str, int]] = []
-        for m in IFACE_COMMENT_RE.finditer(raw_text):
-            ifaces.append((m.group(1), m.group(2), m.start()))
-
-        # templateType / elementType annotations: line -> list
-        template_annotations: dict[int, list[tuple[str, str | None, str | None]]] = {}
-        for m in _TEMPLATE_TYPE_RE.finditer(raw_text):
-            ln = raw_text[: m.start()].count("\n")
-            kind = m.group(1)
-            param_name = m.group(2)
-            types_str = m.group(3)
-            type_parts = [t.strip() for t in types_str.split(",")]
-            if kind == "templateType" and len(type_parts) >= 2:
-                template_annotations.setdefault(ln, []).append(
-                    (param_name, type_parts[0], type_parts[-1])
-                )
-            elif kind == "elementType" or kind == "templateType":
-                template_annotations.setdefault(ln, []).append(
-                    (param_name, None, type_parts[0])
-                )
-
-        # defaultValue annotations: line -> list of (param_name, value)
-        default_value_annotations: dict[int, list[tuple[str, str]]] = {}
-        for m in _DEFAULT_VALUE_RE.finditer(raw_text):
-            ln = raw_text[: m.start()].count("\n")
-            default_value_annotations.setdefault(ln, []).append(
-                (m.group(1), m.group(2).strip())
-            )
-
-        # Function declarations — match on raw text with single-line comments blanked out
-        # (to avoid matching commented-out declarations)
-        raw_no_sl = _blank_single_line_comments(
-            PREPROCESSOR_RE.sub(
-                lambda m: _blank_non_newlines(m.group(0)),
-                REGULAR_BLOCK_COMMENT_RE.sub(lambda m: _blank_non_newlines(m.group(0)), raw_text),
-            )
-        )
-        func_matches: list[tuple[int, int, str, str, str]] = []  # (offset, line, return_str, name, args_str)
-        for m in FUNCTION_RE.finditer(raw_no_sl):
-            ln = raw_no_sl[: m.start()].count("\n")
-            func_matches.append((m.start(), ln, m.group(1).strip(), m.group(2), m.group(3).strip()))
-
-        # Code-only view (all comments, doxygen and preprocessor blanked, length
-        # preserved) used to verify a docstring sits immediately before a
-        # declaration with no intervening code.
-        fully_stripped = DOXY_BLOCK_RE.sub(lambda m: _blank_non_newlines(m.group(0)), raw_no_sl)
-
-        # --- Phase 2: strip comments for structural parsing ---
-        text_no_comments = REGULAR_BLOCK_COMMENT_RE.sub("", raw_text)
-        text_no_comments = SL_COMMENT_RE.sub("", text_no_comments)
-        text_no_comments = DOXY_BLOCK_RE.sub("", text_no_comments)
-        text_no_comments = PREPROCESSOR_RE.sub("", text_no_comments)
+        # --- Phase 2: the same comment-free view for structural parsing ---
+        text_no_comments = code_only
 
         # Resolve #define constants for enum values
         defines = scan_numeric_defines(raw_text)
@@ -551,16 +630,22 @@ class HeaderParser:
                 base_type=base, pointer_depth=pd, source_file=self.source_file,
             ))
 
-        # --- Phase 4: interfaces (associate immediately preceding doxygen block) ---
-        for name, parent, off in ifaces:
-            doc = _find_doc_for_decl(off, doxy_blocks, fully_stripped)
-            self.interfaces.append(InterfaceDesc(
-                name=name, parent=parent, docstring=doc,
-                source_file=self.source_file,
-            ))
+        # --- Phase 4: interfaces ---
+        # A header binds an interface when it declares daqX_getInterfaceId;
+        # inheritance and docs come from the C++ declaration of IX.
+        for _, func_name, _ in func_matches:
+            if not func_name.endswith("_getInterfaceId"):
+                continue
+            name = func_name[: -len("_getInterfaceId")]
+            meta = self.metadata.interfaces.get(name)
+            if meta is not None:
+                self.interfaces.append(InterfaceDesc(
+                    name=name, parent=meta.parent, docstring=meta.docstring,
+                    source_file=self.source_file,
+                ))
 
-        # --- Phase 5: functions with accurate docstring / templateType association ---
-        for func_off, func_ln, return_type_str, func_name, args_str in func_matches:
+        # --- Phase 5: functions, with element types, defaults and docs from C++ ---
+        for return_type_str, func_name, args_str in func_matches:
             return_td = make_type_desc(return_type_str)
 
             # Parse arguments
@@ -576,49 +661,45 @@ class HeaderParser:
                     arg_td = make_type_desc(type_part)
                     arguments.append(ArgumentDesc(name=arg_name, type=arg_td))
 
-            # Find templateType annotations between previous function and this one
-            func_tts = _collect_annotations_before(func_ln, template_annotations)
-            for pname, kt, vt in func_tts:
-                for arg in arguments:
-                    if arg.name == pname:
-                        arg.type.key_type = kt
-                        arg.type.value_type = vt
-                        break
-
-            # Attach default values from [defaultValue(...)] annotations
-            func_defaults = _collect_annotations_before(func_ln, default_value_annotations)
-            for pname, value in func_defaults:
-                for arg in arguments:
-                    if arg.name == pname:
-                        arg.default_value = value
-                        break
-
-            # Find docstring
-            doc = _find_doc_for_decl(func_off, doxy_blocks, fully_stripped)
+            meta = self.metadata.functions.get(func_name, FunctionMeta())
+            for arg in arguments:
+                arg_meta = meta.arguments.get(arg.name)
+                if arg_meta is not None:
+                    arg.type.key_type = arg_meta.key_type
+                    arg.type.value_type = arg_meta.value_type
+                    arg.default_value = arg_meta.default_value
 
             self.functions.append(FunctionDesc(
                 name=func_name,
                 return_type=return_td,
                 arguments=arguments,
-                docstring=doc,
+                docstring=meta.docstring,
                 source_file=self.source_file,
             ))
 
         # --- Phase 6: error-code macros (DAQ_ERROR_CODE arithmetic) ---
-        # Every openDAQ error header defines the ERRTYPE families it references,
-        # so resolving them within the file is sufficient.
-        families = {name: int(value, 16) for name, value in ERRTYPE_DEFINE_RE.findall(raw_text)}
-        for value in SUCCESS_DEFINE_RE.findall(raw_text):
-            self.error_codes.append(ErrorCodeDesc(
-                name="OPENDAQ_SUCCESS", code=int(value, 16), source_file=self.source_file,
+        self.error_codes.extend(error_codes_in(raw_text, self.source_file))
+
+
+def error_codes_in(raw_text: str, source_file: str) -> list[ErrorCodeDesc]:
+    """The error codes a header defines through DAQ_ERROR_CODE arithmetic.
+
+    Every openDAQ error header defines the ERRTYPE families it references, so
+    resolving them within the file is sufficient.
+    """
+    families = {name: int(value, 16) for name, value in ERRTYPE_DEFINE_RE.findall(raw_text)}
+    codes = [
+        ErrorCodeDesc(name="OPENDAQ_SUCCESS", code=int(value, 16), source_file=source_file)
+        for value in SUCCESS_DEFINE_RE.findall(raw_text)
+    ]
+    for name, family, code in ERROR_CODE_RE.findall(raw_text):
+        if family in families:
+            codes.append(ErrorCodeDesc(
+                name=f"OPENDAQ_ERR_{name}",
+                code=0x80000000 | (families[family] << 16) | int(code, 16),
+                source_file=source_file,
             ))
-        for name, family, code in ERROR_CODE_RE.findall(raw_text):
-            if family in families:
-                self.error_codes.append(ErrorCodeDesc(
-                    name=f"OPENDAQ_ERR_{name}",
-                    code=0x80000000 | (families[family] << 16) | int(code, 16),
-                    source_file=self.source_file,
-                ))
+    return codes
 
 
 # ---------------------------------------------------------------------------
@@ -657,18 +738,12 @@ def collect_headers(repo_root: Path) -> list[Path]:
     """Collect all C binding header files under bindings/c/include/."""
     include_dir = repo_root / "bindings" / "c" / "include"
     if not include_dir.is_dir():
-        # Try alternate: the repo is the include dir itself
-        # (user might pass the include directory directly)
-        alt = repo_root / "include"
-        if alt.is_dir():
-            include_dir = alt
-        else:
-            raise ValueError(
-                f"No bindings/c/include/ or include/ found under {repo_root}"
-            )
+        raise ValueError(f"No bindings/c/include/ found under {repo_root}")
     headers: list[Path] = []
     for path in sorted(include_dir.rglob("*.h")):
-        if path.name in IGNORED_FILENAMES or "private" in path.parts:
+        # Only the path below the include directory counts: the checkout itself
+        # may live under a directory named "private" (macOS /private/tmp).
+        if path.name in IGNORED_FILENAMES or "private" in path.relative_to(include_dir).parts:
             continue
         headers.append(path)
     return headers
@@ -681,6 +756,7 @@ def parse_repo(repo_root: Path) -> list[InterfaceDesc | FunctionDesc | TypedefDe
         print(f"Warning: No headers found under {repo_root}", file=sys.stderr)
         return []
 
+    metadata = CppMetadata.load(repo_root)
     records: list[InterfaceDesc | FunctionDesc | TypedefDesc | ErrorCodeDesc] = []
     for header_path in headers:
         try:
@@ -689,12 +765,20 @@ def parse_repo(repo_root: Path) -> list[InterfaceDesc | FunctionDesc | TypedefDe
             rel_path = str(header_path)
 
         raw_text = header_path.read_text(encoding="utf-8", errors="replace")
-        parser = HeaderParser(source_file=rel_path)
+        parser = HeaderParser(source_file=rel_path, metadata=metadata)
         parser.parse(raw_text)
         records.extend(parser.interfaces)
         records.extend(parser.typedefs)
         records.extend(parser.functions)
         records.extend(parser.error_codes)
+
+    # The C headers leave out some of the codes openDAQ's core defines, which
+    # an error would then report as unknown.
+    for header_path in sorted((repo_root / "core").rglob("*errors.h")):
+        if "include" not in header_path.relative_to(repo_root).parts:
+            continue
+        raw_text = header_path.read_text(encoding="utf-8", errors="replace")
+        records.extend(error_codes_in(raw_text, str(header_path.relative_to(repo_root))))
 
     return records
 
@@ -708,7 +792,7 @@ def main() -> None:
         type=Path,
         required=True,
         help="Path to the root of the openDAQ repository "
-        "(containing bindings/c/include/).",
+        "(containing bindings/c/include/ and core/).",
     )
     ap.add_argument(
         "--kinds",

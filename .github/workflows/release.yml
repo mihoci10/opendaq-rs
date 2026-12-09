@@ -16,7 +16,7 @@ permissions:
 jobs:
   publish:
     name: Test and publish to crates.io
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -28,12 +28,20 @@ jobs:
         shell: bash
         run: |
           crate_version="$(cargo metadata --no-deps --format-version 1 \
-            | python3 -c 'import json,sys; print(json.load(sys.stdin)["packages"][0]["version"])')"
+            | python3 -c 'import json,sys; print(next(p["version"] for p in json.load(sys.stdin)["packages"] if p["name"] == "opendaq"))')"
           tag_version="${GITHUB_REF_NAME#v}"
           if [ "$crate_version" != "$tag_version" ]; then
             echo "Tag $GITHUB_REF_NAME does not match crate version $crate_version." >&2
             exit 1
           fi
+
+      - name: Install the reference function block module's libraries
+        # openDAQ's build of the module includes a renderer block, which
+        # links X11, libudev and FreeType; without them the module is skipped.
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libx11-6 libxrandr2 libxcursor1 libxi6 libudev1 libfreetype6
 
       - name: Run tests
         run: cargo test
